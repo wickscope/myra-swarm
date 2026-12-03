@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.08 -1.08 2.16 2.16">
+  <defs>
+    <mask id="m">
+      <circle r="1" fill="#fff"/>
+      <g fill="#000">
+        <ellipse cx="0.1945" cy="-0.4176" rx="0.118" ry="0.178" transform="rotate(63.6 0.1945 -0.4176)"/>
+        <ellipse cx="0.6249" cy="-0.4988" rx="0.092" ry="0.178" transform="rotate(63.0 0.6249 -0.4988)"/>
+      </g>
+    </mask>
+  </defs>
+  <circle r="1" fill="currentColor" mask="url(#m)"/>
+</svg>

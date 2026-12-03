@@ -11,20 +11,20 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="img/icon-192.png"><link rel="apple-touch-icon" href="img/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,500;0,600;0,700&family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><img src="img/myra-256.png" alt=""><div><b>MYRA</b><small>Swarm Control</small></div></div>
+    <div class="brand"><img src="img/myra-256.png" alt=""><div><b>MYRA</b><small>SOL micro-scalp</small></div></div>
     <div class="status"><span class="paper">PAPER</span><span id="live" class="live off"><i></i><em id="liveTxt">connecting</em></span></div>
   </header>
 
   <section class="equity">
     <div class="eq-row">
       <div><label>Paper equity</label><div class="eq-val" id="eqVal">—</div><div class="eq-chg" id="eqChg">&nbsp;</div></div>
-      <div class="goal"><label>EOD goal</label><div class="goal-val" id="goalVal">$3,000</div><div class="goal-pct" id="goalPct">&nbsp;</div></div>
+      <div class="goal"><label>EOD goal</label><div class="goal-val" id="goalVal">$1,000</div><div class="goal-pct" id="goalPct">&nbsp;</div></div>
     </div>
     <div class="track"><div class="fill" id="goalFill"></div><span class="mark" style="left:0"></span></div>
     <div class="kpis">
@@ -40,22 +40,23 @@
 
   <main>
     <section class="tab on" id="tab-arena">
-      <div class="arena"><canvas id="arena"></canvas><div class="arena-hud" id="hud"></div></div>
+      <div class="arena-hud" id="hud"></div>
+      <div class="arena"><canvas id="arena"></canvas></div>
       <div class="legend">
         <div class="lg-h">Legend</div>
         <div class="lg-grid">
-          <span><i class="av myra"></i>MYRA · coordinator &amp; risk</span>
+          <span><i class="av myra"></i>MYRA · coordinator</span>
+          <span><i class="av risk"></i>risk MYRA</span>
           <span><i class="av bot"></i>Grok Bot trader</span>
-          <span><i class="av voter"></i>Grok Bot voter (signal only)</span>
-          <span><i class="sw" style="--c:var(--f-trend)"></i>trend</span>
-          <span><i class="sw" style="--c:var(--f-reversion)"></i>mean reversion</span>
-          <span><i class="sw" style="--c:var(--f-scalp)"></i>scalp</span>
-          <span><i class="sw" style="--c:var(--f-breakout)"></i>breakout</span>
-          <span><i class="sw" style="--c:var(--f-momentum)"></i>momentum</span>
+          <span><i class="sw" style="--c:var(--f-reversion)"></i>dip (RSI / BB)</span>
+          <span><i class="sw" style="--c:var(--f-scalp)"></i>stoch dip</span>
+          <span><i class="sw" style="--c:var(--f-trend)"></i>EMA bounce</span>
+          <span><i class="sw" style="--c:var(--f-breakout)"></i>wick</span>
+          <span><i class="sw" style="--c:var(--f-momentum)"></i>1s tick dip</span>
         </div>
         <div class="lg-states">
-          <span><em class="st pulse"></em>scanning: sector flashes on each candle close</span>
-          <span><em class="st sig"></em>signal: glows, moves in to the pair's price line</span>
+          <span><em class="st pulse"></em>scanning: family wedge flashes on a 1s tick or candle close</span>
+          <span><em class="st sig"></em>signal: glows, moves in to the SOL price line</span>
           <span><em class="st ord"></em>order: flies to MYRA at the core</span>
           <span><em class="st fil"></em>fill: burst, beam back, line in the feed</span>
           <span><em class="st rej"></em>rejected: bounces off the risk shield</span>
