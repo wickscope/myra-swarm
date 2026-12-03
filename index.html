@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0B0B0B"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="MYRA">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="icon" href="img/icon-192.png">
+<title>MYRA Swarm · paper snapshot</title><link rel="stylesheet" href="style.css"></head><body>
+<div id="app">
+ <header><img src="img/myra.png" class="logo" alt="MYRA"><div class="brand"><b>MYRA</b><span>SWARM</span></div>
+  <div class="hdr-r"><span class="pill paper">PAPER</span><span class="pill snap" id="snapbadge">Snapshot</span><span id="clock">--:--</span></div></header>
+ <section class="eq">
+  <div class="eq-top"><div><div class="lbl">PAPER EQUITY</div><div id="equity" class="big">$200.00</div><div id="chg" class="chg">+0.00%</div></div>
+   <div class="goal"><div class="lbl">EOD GOAL</div><div id="goalv" class="mid">$3,000</div><div id="goalpct" class="lbl">0.0%</div></div></div>
+  <div class="bar"><div id="barfill"></div><div class="bar-glow"></div></div>
+  <div class="eq-sub"><span>start $<b id="startv">200</b></span><span>trades <b id="ntr">0</b></span><span>open <b id="nopen">0</b></span><span>exposure <b id="expo">0%</b></span></div>
+  <canvas id="spark" height="44"></canvas>
+ </section>
+ <div class="ticker"><div id="tick" class="tick-inner"></div></div>
+ <section class="arena-wrap"><canvas id="arena"></canvas>
+  <div class="legend"><span><i class="lg myra"></i>MYRA agents</span><span><i class="lg grok"></i>Grok Bot HF agents</span><span><i class="lg risk"></i>Risk manager</span></div></section>
+ <section><h3>AGENTS <span id="alive" class="dim"></span></h3><div id="roster" class="roster"></div></section>
+ <section><h3>TRADE FEED <span class="dim">paper fills</span></h3><div id="feed" class="feed"></div></section>
+ <footer>Paper trading only. No exchange keys, no real orders. Fees 0.10% + 0.05% slippage per fill. Prices from Binance public market data. <a id="pagelink" target="_blank" rel="noopener">Backtest report</a><br>This page is a static snapshot, not a live account feed.<br>MYRA character © No-Think Technologies.</footer>
+</div><div id="toast"></div>
+<script src="app.js"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+</body></html>

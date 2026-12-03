@@ -1,0 +1,36 @@
+:root{--bg:#0B0B0B;--card:#141414;--line:#262626;--ink:#F7F5F1;--mute:#7C7C76;--red:#E01B12;--green:#12A150;--blue:#3B6CF6;--mag:#B5179E;--amber:#D97706}
+*{box-sizing:border-box;margin:0;padding:0}html,body{background:#000;color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;-webkit-tap-highlight-color:transparent}
+#app{max-width:440px;margin:0 auto;min-height:100vh;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 12px 24px;overflow:hidden}
+header{display:flex;align-items:center;gap:10px;margin-bottom:10px}.logo{width:38px;height:38px;animation:float 2.2s ease-in-out infinite;filter:drop-shadow(0 4px 10px rgba(224,27,18,.6))}
+.brand b{font-size:20px;letter-spacing:.12em;color:var(--ink)}.brand span{font-size:11px;letter-spacing:.5em;color:var(--red);display:block}
+.hdr-r{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mute)}
+.pill{font-size:10px;padding:3px 8px;border-radius:99px;border:1px solid var(--red);color:var(--red);letter-spacing:.15em;animation:blink 1.2s steps(2) infinite}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.eq-top{display:flex;justify-content:space-between;align-items:flex-end}.lbl{font-size:10px;letter-spacing:.2em;color:var(--mute)}
+.big{font-size:34px;font-weight:700;letter-spacing:-.02em}.mid{font-size:18px;font-weight:700}.goal{text-align:right}
+.chg{font-size:13px}.up{color:var(--green)}.dn{color:var(--red)}
+.bar{position:relative;height:14px;border-radius:99px;background:#1f1f1f;margin:10px 0 8px;overflow:hidden;border:1px solid var(--line)}
+#barfill{height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--amber),var(--green));border-radius:99px;transition:width .8s}
+.bar-glow{position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent);animation:sweep 1.6s linear infinite}
+.eq-sub{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}.eq-sub b{color:var(--ink)}
+#spark{width:100%;margin-top:6px}
+.ticker{overflow:hidden;white-space:nowrap;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -12px 10px;padding:7px 0;background:#090909}
+.tick-inner{display:inline-block;animation:marq 14s linear infinite;font-size:12px}.tick-inner span{margin:0 14px}
+.arena-wrap{padding:0;overflow:hidden;position:relative}#arena{width:100%;height:420px;display:block}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:10px;color:var(--mute);padding:8px 12px}.lg{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.lg.myra{background:var(--red)}.lg.grok{background:var(--blue)}.lg.risk{background:var(--amber)}
+h3{font-size:11px;letter-spacing:.25em;margin-bottom:8px}.dim{color:var(--mute);letter-spacing:.05em;font-weight:400}
+.roster{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ag{display:flex;gap:7px;align-items:center;padding:6px;border-radius:10px;background:#0f0f0f;border:1px solid var(--line);font-size:10px;min-width:0;transition:border-color .3s}
+.ag .av{width:22px;height:22px;flex:none;border-radius:6px}.ag .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}.ag .st{color:var(--mute)}
+.ag.killed{opacity:.45;border-color:var(--red)}.ag.long{border-color:var(--green)}.ag.flash{border-color:var(--amber)}
+.feed{display:flex;flex-direction:column;gap:5px;max-height:300px;overflow:auto}.tr{display:flex;justify-content:space-between;gap:8px;font-size:11px;padding:7px 8px;border-radius:9px;background:#0f0f0f;animation:slide .4s ease-out}
+.tr .s{font-weight:700}.tr.buy .s{color:var(--green)}.tr.sell .s{color:var(--amber)}.tr .t{color:var(--mute)}
+.empty{font-size:11px;color:var(--mute)}
+footer{font-size:10px;color:var(--mute);line-height:1.6;padding:6px 2px}footer a{color:var(--red)}
+#toast{position:fixed;left:50%;top:12px;transform:translateX(-50%);background:var(--red);color:#fff;font-size:12px;padding:8px 14px;border-radius:99px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-4px) rotate(4deg)}}
+@keyframes blink{50%{opacity:.35}}@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes marq{from{transform:translateX(0)}to{transform:translateX(-50%)}}@keyframes slide{from{transform:translateX(-30px);opacity:0}to{transform:none;opacity:1}}
+
+.pill.snap{border-color:#D97706;color:#D97706;animation:none;letter-spacing:.08em;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hdr-r{flex-wrap:wrap;justify-content:flex-end}

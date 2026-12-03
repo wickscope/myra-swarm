@@ -1,0 +1,1063 @@
+{
+  "updated": 1796326772.4441855,
+  "start_equity": 200.0,
+  "goal": 3000.0,
+  "mode": "PAPER",
+  "equity": 200.0,
+  "cash": 200.0,
+  "exposure": 0,
+  "peak": 200.0,
+  "started": 1796326005.0370152,
+  "agents": [
+    {
+      "id": "Strategy003-BNB-15m",
+      "tier": "core",
+      "strategy": "Strategy003",
+      "pair": "BNBUSDT",
+      "tf": "15m",
+      "prior": 0.18,
+      "weight": 0.0306346374871793,
+      "status": "active",
+      "last_signal": "FLAT",
+      "last_candle": "2026-12-03 19:15:00+00:00",
+      "consec_losses": 0,
+      "pnl": 0.0,
+      "peak_pnl": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "position": null,
+      "alive": true,
+      "heartbeat": 1796326762.614998
+    },
+    {
+      "id": "MACDxTrend-ETH-1h",
+      "tier": "core",
+      "strategy": "MACDxTrend",
+      "pair": "ETHUSDT",
+      "tf": "1h",
+      "prior": 0.219,
+      "weight": 0.03185299183649168,
+      "status": "active",
+      "last_signal": "EXIT",
+      "last_candle": "2026-12-03 18:00:00+00:00",
+      "consec_losses": 0,
+      "pnl": 0.0,
+      "peak_pnl": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "position": null,
+      "alive": true,
+      "heartbeat": 1796326764.548793
+    },
+    {
+      "id": "UniversalMACD-SOL-15m",
+      "tier": "probation",
+      "strategy": "UniversalMACD",
+      "pair": "SOLUSDT",
+      "tf": "15m",
+      "prior": 1.052,
+      "weight": 0.07326853935119619,
+      "status": "active",
+      "last_signal": "FLAT",
+      "last_candle": "2026-12-03 19:15:00+00:00",
+      "consec_losses": 0,
+      "pnl": 0.0,
+      "peak_pnl": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "position": null,
+      "alive": true,
+      "heartbeat": 1796326764.738749
+    },
+    {
+      "id": "ClucMay72018-SOL-1h",
+      "tier": "probation",
+      "strategy": "ClucMay72018",
+      "pair": "SOLUSDT",
+      "tf": "1h",
+      "prior": 0.779,
+      "weight": 0.05576415686030218,
+      "status": "active",
+      "last_signal": "FLAT",
+      "last_candle": "2026-12-03 18:00:00+00:00",
+      "consec_losses": 0,
+      "pnl": 0.0,
+      "peak_pnl": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "position": null,
+      "alive": true,
+      "heartbeat": 1796326764.8708491
+    },
+    {
+      "id": "UniversalMACD-DOGE-15m",
+      "tier": "probation",
+      "strategy": "UniversalMACD",
+      "pair": "DOGEUSDT",
+      "tf": "15m",
+      "prior": 0.62,
+      "weight": 0.04756662276282127,
+      "status": "active",
+      "last_signal": "FLAT",
+      "last_candle": "2026-12-03 19:15:00+00:00",
+      "consec_losses": 0,
+      "pnl": 0.0,
+      "peak_pnl": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "position": null,
+      "alive": true,
+      "heartbeat": 1796326765.4623349
+    },
+    {
+      "id": "Strategy001-BTC-1h",
+      "tier": "probation",
+      "strategy": "Strategy001",
+      "pair": "BTCUSDT",
+      "tf": "1h",
+      "prior": 0.342,
+      "weight": 0.036022052228455996,
+      "status": "active",
+      "last_signal": "FLAT",
+      "last_candle": "2026-12-03 18:00:00+00:00",
+      "consec_losses": 0,
+      "pnl": 0.0,
+      "peak_pnl": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "position": null,
+      "alive": true,
+      "heartbeat": 1796326766.541159
+    },
+    {
+      "id": "MACDxTrend-BTC-1h",
+      "tier": "probation",
+      "strategy": "MACDxTrend",
+      "pair": "BTCUSDT",
+      "tf": "1h",
+      "prior": 0.341,
+      "weight": 0.03598604818125148,
+      "status": "active",
+      "last_signal": "EXIT",
+      "last_candle": "2026-12-03 18:00:00+00:00",
+      "consec_losses": 0,
+      "pnl": 0.0,
+      "peak_pnl": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "position": null,
+      "alive": true,
+      "heartbeat": 1796326767.8578644
+    },
+    {
+      "id": "Strategy001-BNB-1h",
+      "tier": "probation",
+      "strategy": "Strategy001",
+      "pair": "BNBUSDT",
+      "tf": "1h",
+      "prior": 0.297,
+      "weight": 0.034436991220864334,
+      "status": "active",
+      "last_signal": "FLAT",
+      "last_candle": "2026-12-03 18:00:00+00:00",
+      "consec_losses": 0,
+      "pnl": 0.0,
+      "peak_pnl": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "position": null,
+      "alive": true,
+      "heartbeat": 1796326767.5969455
+    },
+    {
+      "id": "Strategy005-SOL-1h",
+      "tier": "probation",
+      "strategy": "Strategy005",
+      "pair": "SOLUSDT",
+      "tf": "1h",
+      "prior": 0.285,
+      "weight": 0.03402621690141069,
+      "status": "active",
+      "last_signal": "FLAT",
+      "last_candle": "2026-12-03 18:00:00+00:00",
+      "consec_losses": 0,
+      "pnl": 0.0,
+      "peak_pnl": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "position": null,
+      "alive": true,
+      "heartbeat": 1796326770.247657
+    },
+    {
+      "id": "DoubleEMAxTrend-ETH-1h",
+      "tier": "probation",
+      "strategy": "DoubleEMAxTrend",
+      "pair": "ETHUSDT",
+      "tf": "1h",
+      "prior": 0.191,
+      "weight": 0.03097347870961959,
+      "status": "active",
+      "last_signal": "EXIT",
+      "last_candle": "2026-12-03 18:00:00+00:00",
+      "consec_losses": 0,
+      "pnl": 0.0,
+      "peak_pnl": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "position": null,
+      "alive": true,
+      "heartbeat": 1796326770.275118
+    },
+    {
+      "id": "BbandRsi-SOL-1h",
+      "tier": "probation",
+      "strategy": "BbandRsi",
+      "pair": "SOLUSDT",
+      "tf": "1h",
+      "prior": 0.173,
+      "weight": 0.03042094382516783,
+      "status": "active",
+      "last_signal": "FLAT",
+      "last_candle": "2026-12-03 18:00:00+00:00",
+      "consec_losses": 0,
+      "pnl": 0.0,
+      "peak_pnl": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "position": null,
+      "alive": true,
+      "heartbeat": 1796326770.276947
+    },
+    {
+      "id": "Donchian20-XRP-1h",
+      "tier": "probation",
+      "strategy": "Donchian20",
+      "pair": "XRPUSDT",
+      "tf": "1h",
+      "prior": 0.098,
+      "weight": 0.028222832481766262,
+      "status": "active",
+      "last_signal": "EXIT",
+      "last_candle": "2026-12-03 18:00:00+00:00",
+      "consec_losses": 0,
+      "pnl": 0.0,
+      "peak_pnl": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "position": null,
+      "alive": true,
+      "heartbeat": 1796326771.415311
+    },
+    {
+      "id": "HF-RSI7-BB-Revert-DOGE-1m",
+      "tier": "hf",
+      "strategy": "RSI7-BB-Revert",
+      "pair": "DOGEUSDT",
+      "tf": "1m",
+      "prior": 0.667,
+      "weight": 0.04985562421530232,
+      "status": "active",
+      "last_signal": "FLAT",
+      "last_candle": "2026-12-03 19:38:00+00:00",
+      "consec_losses": 0,
+      "pnl": 0.0,
+      "peak_pnl": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "position": null,
+      "alive": true,
+      "heartbeat": 1796326768.896405
+    },
+    {
+      "id": "HF-RSI7-BB-Revert-ETH-1m",
+      "tier": "hf",
+      "strategy": "RSI7-BB-Revert",
+      "pair": "ETHUSDT",
+      "tf": "1m",
+      "prior": 0.555,
+      "weight": 0.04457313453378679,
+      "status": "active",
+      "last_signal": "EXIT",
+      "last_candle": "2026-12-03 19:38:00+00:00",
+      "consec_losses": 0,
+      "pnl": 0.0,
+      "peak_pnl": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "position": null,
+      "alive": true,
+      "heartbeat": 1796326769.1077275
+    },
+    {
+      "id": "HF-RSI7-BB-Revert-XRP-1m",
+      "tier": "hf",
+      "strategy": "RSI7-BB-Revert",
+      "pair": "XRPUSDT",
+      "tf": "1m",
+      "prior": 0.362,
+      "weight": 0.036749745953984586,
+      "status": "active",
+      "last_signal": "FLAT",
+      "last_candle": "2026-12-03 19:38:00+00:00",
+      "consec_losses": 0,
+      "pnl": 0.0,
+      "peak_pnl": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "position": null,
+      "alive": true,
+      "heartbeat": 1796326767.6484692
+    },
+    {
+      "id": "HF-ReinforcedSmoothScalp-BTC-1m",
+      "tier": "hf",
+      "strategy": "ReinforcedSmoothScalp",
+      "pair": "BTCUSDT",
+      "tf": "1m",
+      "prior": 0.668,
+      "weight": 0.04990550477564107,
+      "status": "active",
+      "last_signal": "FLAT",
+      "last_candle": "2026-12-03 19:38:00+00:00",
+      "consec_losses": 0,
+      "pnl": 0.0,
+      "peak_pnl": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "position": null,
+      "alive": true,
+      "heartbeat": 1796326770.4925036
+    },
+    {
+      "id": "HF-ReinforcedSmoothScalp-DOGE-1m",
+      "tier": "hf",
+      "strategy": "ReinforcedSmoothScalp",
+      "pair": "DOGEUSDT",
+      "tf": "1m",
+      "prior": 1.752,
+      "weight": 0.1475447194908785,
+      "status": "active",
+      "last_signal": "FLAT",
+      "last_candle": "2026-12-03 19:38:00+00:00",
+      "consec_losses": 0,
+      "pnl": 0.0,
+      "peak_pnl": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "position": null,
+      "alive": true,
+      "heartbeat": 1796326767.8323371
+    },
+    {
+      "id": "HF-ReinforcedSmoothScalp-SOL-1m",
+      "tier": "hf",
+      "strategy": "ReinforcedSmoothScalp",
+      "pair": "SOLUSDT",
+      "tf": "1m",
+      "prior": 1.334,
+      "weight": 0.0971378703163308,
+      "status": "active",
+      "last_signal": "FLAT",
+      "last_candle": "2026-12-03 19:38:00+00:00",
+      "consec_losses": 0,
+      "pnl": 0.0,
+      "peak_pnl": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "position": null,
+      "alive": true,
+      "heartbeat": 1796326771.1861386
+    },
+    {
+      "id": "HF-Scalp-ETH-1m",
+      "tier": "hf",
+      "strategy": "Scalp",
+      "pair": "ETHUSDT",
+      "tf": "1m",
+      "prior": 0.217,
+      "weight": 0.03178934951635294,
+      "status": "active",
+      "last_signal": "EXIT",
+      "last_candle": "2026-12-03 19:38:00+00:00",
+      "consec_losses": 0,
+      "pnl": 0.0,
+      "peak_pnl": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "position": null,
+      "alive": true,
+      "heartbeat": 1796326769.8068674
+    },
+    {
+      "id": "HF-Scalp-SOL-1m",
+      "tier": "hf",
+      "strategy": "Scalp",
+      "pair": "SOLUSDT",
+      "tf": "1m",
+      "prior": 1.052,
+      "weight": 0.07326853935119619,
+      "status": "active",
+      "last_signal": "FLAT",
+      "last_candle": "2026-12-03 19:38:00+00:00",
+      "consec_losses": 0,
+      "pnl": 0.0,
+      "peak_pnl": 0.0,
+      "trades": 0,
+      "wins": 0,
+      "position": null,
+      "alive": true,
+      "heartbeat": 1796326772.3265207
+    }
+  ],
+  "trades": [],
+  "equity_curve": [
+    {
+      "ts": 1796326005.8440113,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326013.4078422,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326021.1040835,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326028.6661406,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326036.1336696,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326043.7470553,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326051.279691,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326058.7757661,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326066.3109415,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326073.8532906,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326081.4439433,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326088.8569472,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326096.575045,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326104.1819801,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326111.5681634,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326118.9638464,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326126.4688392,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326134.0133631,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326141.4851649,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326149.0067987,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326156.5373714,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326163.9956338,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326171.5003047,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326179.080706,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326186.6563418,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326194.1748364,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326201.7691774,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326209.3962684,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326216.9981463,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326224.505596,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326232.0648594,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326239.4938793,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326247.001114,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326254.7044458,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326262.2575927,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326269.6888502,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326277.358862,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326284.9214625,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326292.593624,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326299.9192123,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326307.3848822,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326314.9028857,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326322.3621304,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326329.879038,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326337.3478339,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326344.8512042,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326352.431783,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326359.9584677,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326367.5814676,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326375.143767,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326382.7858467,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326390.423415,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326397.914375,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326405.4534366,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326412.7792315,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326420.286581,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326427.788857,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326435.218895,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326442.7902567,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326450.3145864,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326457.8602896,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326465.1869228,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326472.7394664,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326480.3129785,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326487.8501873,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326495.3973043,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326502.978092,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326510.4357216,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326517.9410512,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326525.5261028,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326532.9917917,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326540.577931,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326547.9146588,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326555.4085393,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326562.8349311,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326570.3437862,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326577.7609456,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326585.3765044,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326592.7875342,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326600.2622828,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326607.7322693,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326615.223565,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326622.5413332,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326629.9144638,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326637.4180331,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326644.8412862,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326652.3341243,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326659.9240034,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326667.5141442,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326675.0117066,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326682.4501865,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326689.925839,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326697.6239705,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326705.0839362,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326712.6252658,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326720.1492877,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326727.5671077,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326734.9561086,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326742.5232596,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326749.8816319,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326757.4856248,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326764.9032402,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    },
+    {
+      "ts": 1796326772.4436343,
+      "equity": 200.0,
+      "cash": 200.0,
+      "exposure": 0.0
+    }
+  ],
+  "prices": {
+    "BTCUSDT": 51607.46,
+    "ETHUSDT": 1574.76,
+    "BNBUSDT": 505.83,
+    "XRPUSDT": 0.8397,
+    "DOGEUSDT": 0.05467,
+    "SOLUSDT": 66.53
+  },
+  "risk": {
+    "max_slot": 0.12,
+    "max_slot_probation": 0.05,
+    "max_slot_hf": 0.03,
+    "min_notional": 5.0,
+    "max_pair": 0.35,
+    "max_gross": 0.9,
+    "kill_losses": 5,
+    "kill_dd": 0.02,
+    "global_dd": 0.1
+  },
+  "meta": {
+    "page": "https://cursor.com/canvas/store-59668600-3009-4697-b6ab-f0eed8060222/8418a082-c332-4f1a-9a4b-efd77e4c01bf"
+  },
+  "snapshot": {
+    "as_of": "11:39 AM PT",
+    "as_of_full": "Dec 3, 2026, 11:39 AM PT",
+    "zone": "America/Los_Angeles",
+    "kind": "static",
+    "note": "Static paper-trading snapshot. Not a live feed. No exchange credentials."
+  }
+}
