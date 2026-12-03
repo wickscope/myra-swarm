@@ -279,7 +279,7 @@ function renderHeader() {
   const nx = F.next && F.next['1m'] ? Math.max(0, Math.round(F.next['1m'] - Date.now() / 1000)) : null;
   const coin = (F.coin || (F.pairs[0] && F.pairs[0].s) || 'SOLUSDT').replace('USDT','');
   const px = F.pairs[0] && F.pairs[0].px;
-  $('hud').innerHTML = `<span>${coin} · 264 agents · full-port</span><span>TP 0.50% / SL 0.50%${nx != null ? ' · 1m ' + nx + 's' : ''}</span>`;
+  $('hud').innerHTML = `<span>${coin} · 264 agents · 1m entries only</span><span>reclaim 0.80/0.80 · depth 1.20/0.80 · tight 0.60/0.60${nx != null ? ' · 1m ' + nx + 's' : ''}</span>`;
 }
 function liveTick() {
   if (!F) return; const age = Date.now() / 1000 - F.t; const el = $('live');
@@ -313,8 +313,8 @@ document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('cli
   if (activeTab === 'arena') requestAnimationFrame(layout); else if (F) renderTab(); window.scrollTo({ top: 0 });
 }));
 const CHIPS = [['all', 'All'], ['long', 'In position'], ['killed', 'Killed'],
-  ['reversion', 'Dip'], ['scalp', 'Stoch'], ['trend', 'Bounce'], ['breakout', 'Wick'], ['momentum', '1s tick'],
-  ['1s', '1s'], ['1m', '1m'], ['3m', '3m'], ['5m', '5m']];
+  ['reversion', 'Reclaim'], ['scalp', 'Depth'], ['trend', 'Tight'],
+  ['1m', '1m']];
 $('chips').innerHTML = CHIPS.map(([k, l]) => `<button data-f="${k}" class="${k === 'all' ? 'on' : ''}">${l}</button>`).join('');
 $('chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; agentFilter = b.dataset.f;
   $('chips').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); renderTab(); });
@@ -359,7 +359,10 @@ function renderRisk() {
   <div class="card"><h4>Rules</h4>
     <div class="kv"><span>Full-port slot</span><b>${(r.slot_pct * 100).toFixed(2)}% of equity each (no $5.50 minimum)</b></div>
     <div class="kv"><span>Coin</span><b>${(F.coin || 'SOLUSDT').replace('USDT','')} only</b></div>
-    <div class="kv"><span>Default scalp</span><b>TP 0.50% / SL 0.50% on every trade (fees 0.10% + 0.05% slip / side)</b></div>
+    <div class="kv"><span>Entries</span><b>Closed 1m signals only (no 1s tick entries). Fees 0.10% + 0.05% slip / side</b></div>
+    <div class="kv"><span>Reclaim (96)</span><b>TP 0.80% / SL 0.80%</b></div>
+    <div class="kv"><span>Depth (96)</span><b>TP 1.20% / SL 0.80%</b></div>
+    <div class="kv"><span>Tight dip (72)</span><b>TP 0.60% / SL 0.60% · 60-min time stop</b></div>
     <div class="kv"><span>Gross cap</span><b>${(r.max_gross_pct * 100).toFixed(0)}% full-port · spot, no leverage</b></div>
     <div class="kv"><span>Max open positions</span><b>${r.max_open}</b></div>
     <div class="kv"><span>Kill an agent at</span><b>${r.kill_losses} losses in a row or -${usd(r.kill_loss_usd)}</b></div>
