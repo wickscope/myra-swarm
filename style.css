@@ -64,7 +64,7 @@ label{font-family:var(--cond);font-size:11px;letter-spacing:.16em;text-transform
 .av.bot{background:currentColor;-webkit-mask:url(img/grok-bot.svg) center/contain no-repeat;mask:url(img/grok-bot.svg) center/contain no-repeat;color:var(--f-reversion)}
 .av.risk{background:#F6F3EE;-webkit-mask:url(img/myra-256.png) center/contain no-repeat;mask:url(img/myra-256.png) center/contain no-repeat;border-radius:0}
 .sw{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
-.lg-states{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:11px;color:var(--tx2)}
+.lg-states{display:none}
 .st{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block;background:var(--line2)}
 .st.pulse{background:transparent;border:1px solid var(--mut)}
 .st.sig{background:var(--white)}
