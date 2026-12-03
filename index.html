@@ -1,26 +1,96 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#0B0B0B"><meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="MYRA">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="icon" href="img/icon-192.png">
-<title>MYRA Swarm · paper snapshot</title><link rel="stylesheet" href="style.css"></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07090C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MYRA">
+<title>MYRA · Swarm Control</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon-192.png"><link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
 <div id="app">
- <header><img src="img/myra.png" class="logo" alt="MYRA"><div class="brand"><b>MYRA</b><span>SWARM</span></div>
-  <div class="hdr-r"><span class="pill paper">PAPER</span><span class="pill snap" id="snapbadge">Snapshot</span><span id="clock">--:--</span></div></header>
- <section class="eq">
-  <div class="eq-top"><div><div class="lbl">PAPER EQUITY</div><div id="equity" class="big">$200.00</div><div id="chg" class="chg">+0.00%</div></div>
-   <div class="goal"><div class="lbl">EOD GOAL</div><div id="goalv" class="mid">$3,000</div><div id="goalpct" class="lbl">0.0%</div></div></div>
-  <div class="bar"><div id="barfill"></div><div class="bar-glow"></div></div>
-  <div class="eq-sub"><span>start $<b id="startv">200</b></span><span>trades <b id="ntr">0</b></span><span>open <b id="nopen">0</b></span><span>exposure <b id="expo">0%</b></span></div>
-  <canvas id="spark" height="44"></canvas>
- </section>
- <div class="ticker"><div id="tick" class="tick-inner"></div></div>
- <section class="arena-wrap"><canvas id="arena"></canvas>
-  <div class="legend"><span><i class="lg myra"></i>MYRA agents</span><span><i class="lg grok"></i>Grok Bot HF agents</span><span><i class="lg risk"></i>Risk manager</span></div></section>
- <section><h3>AGENTS <span id="alive" class="dim"></span></h3><div id="roster" class="roster"></div></section>
- <section><h3>TRADE FEED <span class="dim">paper fills</span></h3><div id="feed" class="feed"></div></section>
- <footer>Paper trading only. No exchange keys, no real orders. Fees 0.10% + 0.05% slippage per fill. Prices from Binance public market data. <a id="pagelink" target="_blank" rel="noopener">Backtest report</a><br>This page is a static snapshot, not a live account feed.<br>MYRA character © No-Think Technologies.</footer>
-</div><div id="toast"></div>
+  <header class="top">
+    <div class="brand"><img src="img/myra-256.png" alt=""><div><b>MYRA</b><small>Swarm Control</small></div></div>
+    <div class="status"><span class="paper">PAPER</span><span id="live" class="live off"><i></i><em id="liveTxt">connecting</em></span></div>
+  </header>
+
+  <section class="equity">
+    <div class="eq-row">
+      <div><label>Paper equity</label><div class="eq-val" id="eqVal">—</div><div class="eq-chg" id="eqChg">&nbsp;</div></div>
+      <div class="goal"><label>EOD goal</label><div class="goal-val" id="goalVal">$3,000</div><div class="goal-pct" id="goalPct">&nbsp;</div></div>
+    </div>
+    <div class="track"><div class="fill" id="goalFill"></div><span class="mark" style="left:0"></span></div>
+    <div class="kpis">
+      <div><b id="kOpen">0</b><span>open</span></div>
+      <div><b id="kFills">0</b><span>fills</span></div>
+      <div><b id="kRej">0</b><span>rejected</span></div>
+      <div><b id="kKill">0</b><span>killed</span></div>
+      <div><b id="kAg">0</b><span>agents</span></div>
+    </div>
+  </section>
+
+  <div class="ticker"><div class="tk" id="ticker"></div></div>
+
+  <main>
+    <section class="tab on" id="tab-arena">
+      <div class="arena"><canvas id="arena"></canvas><div class="arena-hud" id="hud"></div></div>
+      <div class="legend">
+        <div class="lg-h">Legend</div>
+        <div class="lg-grid">
+          <span><i class="av myra"></i>MYRA · coordinator &amp; risk</span>
+          <span><i class="av bot"></i>Grok Bot trader</span>
+          <span><i class="av voter"></i>Grok Bot voter (signal only)</span>
+          <span><i class="sw" style="--c:var(--f-trend)"></i>trend</span>
+          <span><i class="sw" style="--c:var(--f-reversion)"></i>mean reversion</span>
+          <span><i class="sw" style="--c:var(--f-scalp)"></i>scalp</span>
+          <span><i class="sw" style="--c:var(--f-breakout)"></i>breakout</span>
+          <span><i class="sw" style="--c:var(--f-momentum)"></i>momentum</span>
+        </div>
+        <div class="lg-states">
+          <span><em class="st pulse"></em>scanning: sector flashes on each candle close</span>
+          <span><em class="st sig"></em>signal: glows, moves in to the pair's price line</span>
+          <span><em class="st ord"></em>order: flies to MYRA at the core</span>
+          <span><em class="st fil"></em>fill: burst, beam back, line in the feed</span>
+          <span><em class="st rej"></em>rejected: bounces off the risk shield</span>
+          <span><em class="st kil"></em>killed: greys out, drops to the bench</span>
+        </div>
+      </div>
+      <div class="log" id="log"></div>
+    </section>
+
+    <section class="tab" id="tab-agents">
+      <div class="chips" id="chips"></div>
+      <div class="list" id="agentList"></div>
+    </section>
+
+    <section class="tab" id="tab-trades">
+      <div class="list" id="tradeList"></div>
+    </section>
+
+    <section class="tab" id="tab-risk">
+      <div id="riskView"></div>
+    </section>
+  </main>
+
+  <footer class="foot">Paper trading only. No exchange keys, no real orders. Fees 0.10% + 0.05% slippage per fill. Prices: Binance public market data. MYRA character © No-Think Technologies.</footer>
+
+  <nav class="tabs">
+    <button data-t="arena" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg>Arena</button>
+    <button data-t="agents"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>Agents</button>
+    <button data-t="trades"><svg viewBox="0 0 24 24"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>Trades</button>
+    <button data-t="risk"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6z"/></svg>Risk</button>
+  </nav>
+</div>
+<script src="config.js"></script>
+<script src="vendor/supabase-2.120.0.js"></script>
 <script src="app.js"></script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
-</body></html>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
