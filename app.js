@@ -18,14 +18,27 @@ const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h
 let F = null, lastEvent = 0, transport = '—', lastRx = 0;
 const dbTrades = new Map();
 function onFrame(f) {
-  if (!f || !f.agents) return;
+  if (!f) return;
+  const agents = (f.agents && f.agents.length) ? f.agents : (F && F.agents);
+  const cols = f.cols || (F && F.cols);
+  if (!agents || !cols) return;
+  f.agents = agents; f.cols = cols;
   const first = !F; F = f; lastRx = Date.now();
-  F.A = f.agents.map((r) => Object.fromEntries(f.cols.map((c, i) => [c, r[i]])));
-  if (first) { layout(); lastEvent = f.events.length ? f.events[f.events.length - 1].i : 0; }
-  else ingest(f.events);
+  F.A = agents.map((r) => Object.fromEntries(cols.map((c, i) => [c, r[i]])));
+  try { sessionStorage.setItem('myra-last-frame', JSON.stringify({ t: f.t, agents, cols, families: f.families, equity: f.equity, start: f.start, goal: f.goal, peak: f.peak, cash: f.cash, exposure: f.exposure, counts: f.counts, coin: f.coin, pairs: f.pairs, events: f.events, trades: f.trades, risk: f.risk, scalp: f.scalp, breaker: f.breaker, mode: f.mode, style: f.style, v: f.v, started: f.started, next: f.next, curve: f.curve })); } catch (e) {}
+  if (first) { layout(); lastEvent = (f.events && f.events.length) ? f.events[f.events.length - 1].i : 0; }
+  else ingest(f.events || []);
   syncAgents(); renderHeader(); renderTicker();
   if (activeTab !== 'arena') renderTab();
   renderLog();
+}
+function loadCachedFrame() {
+  try {
+    const raw = sessionStorage.getItem('myra-last-frame');
+    if (!raw || F) return;
+    const f = JSON.parse(raw);
+    if (f && f.agents && f.cols) { onFrame(f); lastRx = 0; } // cached: do not claim LIVE until a fresh tick
+  } catch (e) {}
 }
 const cfg = window.MYRA_CONFIG || {};
 let sb = null;
@@ -36,6 +49,7 @@ async function poll() {
   } catch (e) { /* offline */ }
 }
 async function connect() {
+  loadCachedFrame();
   if (!cfg.supabaseUrl || !window.supabase) { transport = 'local'; return localPoll(); }
   sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
   await poll();
@@ -71,9 +85,16 @@ myraImg.onload = () => {
 const spriteCache = {};
 function botSprite(color, role, grey) {
   const k = color + role + grey; if (spriteCache[k]) return spriteCache[k];
-  const rad = 8, c = document.createElement('canvas'); c.width = c.height = Math.ceil((rad + 1.5) * 2 * DPR);
-  const x = c.getContext('2d'); x.scale(DPR, DPR); const o = rad + 1.5; const col = grey ? '#4A403C' : color;
+  const rad = 8, pad = 11, c = document.createElement('canvas'); c.width = c.height = Math.ceil((rad + pad) * 2 * DPR);
+  const x = c.getContext('2d'); x.scale(DPR, DPR); const o = rad + pad; const col = grey ? '#4A403C' : color;
   const eye = grey ? '#1A1413' : '#F6F3EE';
+  if (!grey) {
+    const halo = x.createRadialGradient(o, o, rad * 0.35, o, o, rad + pad);
+    halo.addColorStop(0, hexA(col, 0.55));
+    halo.addColorStop(0.45, hexA(col, 0.22));
+    halo.addColorStop(1, hexA(col, 0));
+    x.fillStyle = halo; x.beginPath(); x.arc(o, o, rad + pad, 0, Math.PI * 2); x.fill();
+  }
   x.beginPath(); x.arc(o, o, rad, 0, Math.PI * 2); x.fillStyle = col; x.fill();
   // Official Grok Bot eye cutouts (measured from the public logomark):
   // upper-right, slanted ~63°, left eye wider than the right.
@@ -89,7 +110,7 @@ function botSprite(color, role, grey) {
   spriteCache[k] = { c, o: c.width / DPR / 2 }; return spriteCache[k];
 }
 function layout() {
-  const rect = cv.getBoundingClientRect(); W = Math.max(280, rect.width); H = Math.round(W * 1.02);
+  const rect = cv.getBoundingClientRect(); W = Math.max(280, rect.width); H = Math.round(W * 0.92);
   DPR = Math.min(2, window.devicePixelRatio || 1); cv.style.height = H + 'px'; cv.width = W * DPR; cv.height = H * DPR;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); for (const k in spriteCache) delete spriteCache[k];
   C = { x: W / 2, y: W * 0.52 };
@@ -186,7 +207,8 @@ function frame(now) {
 }
 function draw(dt, T) {
   ctx.clearRect(0, 0, W, H);
-  if (!F) { ctx.fillStyle = '#8A7C76'; ctx.font = '500 12px "IBM Plex Mono",monospace'; ctx.textAlign = 'center'; ctx.fillText('connecting to live swarm…', W / 2, H / 2); return; }
+  if (!F && !sprites.size) { ctx.fillStyle = '#8A7C76'; ctx.font = '500 12px "IBM Plex Mono",monospace'; ctx.textAlign = 'center'; ctx.fillText('connecting to live swarm…', W / 2, H / 2); return; }
+  if (!F) { /* keep drawing cached sprites so the arena never goes empty */ }
   // family wedges (price sparkline ring removed)
   ctx.font = '600 10px "Archivo Narrow",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const sec of sectors.values()) {
@@ -203,13 +225,28 @@ function draw(dt, T) {
       ctx.strokeStyle = `rgba(196,84,74,${0.25 + 0.7 * sec.flash})`; ctx.lineWidth = 2; ctx.stroke();
     }
   }
+  // soft luminous orbit (ambient glow, not a price sparkline)
+  if (F) {
+    const pulse = 0.10 + 0.05 * (0.5 + 0.5 * Math.sin(T * 1.15));
+    ctx.beginPath(); ctx.arc(C.x, C.y, R.line, 0, 7);
+    ctx.strokeStyle = `rgba(243,236,232,${pulse})`; ctx.lineWidth = 6; ctx.stroke();
+    ctx.beginPath(); ctx.arc(C.x, C.y, R.line, 0, 7);
+    ctx.strokeStyle = 'rgba(243,236,232,0.22)'; ctx.lineWidth = 1.2; ctx.stroke();
+  }
   // core: MYRA coordinator
   coreFlash = Math.max(0, coreFlash - dt * 2);
   const g = ctx.createRadialGradient(C.x, C.y, 0, C.x, C.y, R.core * 2.0); g.addColorStop(0, `rgba(224,27,18,${0.16 + 0.28 * coreFlash})`); g.addColorStop(1, 'rgba(224,27,18,0)');
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(C.x, C.y, R.core * 2.2, 0, 7); ctx.fill();
   if (myraImg.complete) { const s = R.core * 2 * (1 + 0.015 * Math.sin(T * 1.1) + 0.08 * coreFlash); ctx.drawImage(myraImg, C.x - s / 2, C.y - s / 2 + Math.sin(T * 0.9) * 0.8, s, s); }
-  // white risk MYRA (no orbit track)
-  const rp = riskPos(); if (myraRisk) { const s = W * 0.06; ctx.drawImage(myraRisk, rp.x - s / 2, rp.y - s / 2, s, s); }
+  // white risk MYRA with a soft halo (no old orbit track)
+  const rp = riskPos();
+  if (myraRisk) {
+    const s = W * 0.06;
+    const hg = ctx.createRadialGradient(rp.x, rp.y, 0, rp.x, rp.y, s * 1.35);
+    hg.addColorStop(0, 'rgba(246,243,238,0.45)'); hg.addColorStop(0.45, 'rgba(246,243,238,0.12)'); hg.addColorStop(1, 'rgba(246,243,238,0)');
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(rp.x, rp.y, s * 1.35, 0, 7); ctx.fill();
+    ctx.drawImage(myraRisk, rp.x - s / 2, rp.y - s / 2, s, s);
+  }
   // agents
   for (const s of sprites.values()) {
     const a = s.a, killed = a.status === 'killed'; let x, y;
@@ -220,13 +257,18 @@ function draw(dt, T) {
       const jit = a.tf === '1m' ? 1.1 : 0.6, sp = a.tf === '1m' ? 7 : 3; const p = posOf(s);
       x = p.x + Math.sin(T * sp + s.ph) * jit; y = p.y + Math.cos(T * sp * 0.8 + s.ph) * jit;
     }
-    s.glow = Math.max(a.state === 'signal' ? 0.5 : 0, s.glow - dt * 0.9); s.flash = Math.max(0, s.flash - dt * 2.5);
+    s.glow = Math.max(a.state === 'signal' ? 0.7 : a.state === 'long' ? 0.55 : 0.22, s.glow - dt * 0.9); s.flash = Math.max(0, s.flash - dt * 2.5);
     const col = FAM[a.family] || '#9AA';
-    if (!killed && (s.glow > 0 || a.state === 'long')) { ctx.beginPath(); ctx.arc(x, y, a.role === 'trader' ? 7.5 : 6, 0, 7);
-      ctx.fillStyle = a.state === 'long' ? (a.upnl >= 0 ? 'rgba(111,143,106,.22)' : 'rgba(196,84,74,.22)') : hexA(col, 0.28 * s.glow + 0.05); ctx.fill();
-      if (a.state === 'long') { ctx.strokeStyle = a.upnl >= 0 ? UP : DN; ctx.lineWidth = 1; ctx.stroke(); } }
+    if (!killed) {
+      const haloR = (a.state === 'long' ? 16 : a.state === 'signal' ? 14 : 11) + s.glow * 6;
+      const hg = ctx.createRadialGradient(x, y, 2, x, y, haloR);
+      const hc = a.state === 'long' ? (a.upnl >= 0 ? UP : DN) : col;
+      hg.addColorStop(0, hexA(hc, 0.18 + 0.28 * s.glow)); hg.addColorStop(0.45, hexA(hc, 0.08 + 0.12 * s.glow)); hg.addColorStop(1, hexA(hc, 0));
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(x, y, haloR, 0, 7); ctx.fill();
+      if (a.state === 'long') { ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.strokeStyle = hexA(a.upnl >= 0 ? UP : DN, 0.7); ctx.lineWidth = 1.2; ctx.stroke(); }
+    }
     const spr = botSprite(col, a.role, killed && s.grey > 0.5);
-    ctx.globalAlpha = killed ? 0.75 : 0.72 + 0.28 * Math.max(s.flash, a.state !== 'idle' ? 1 : 0);
+    ctx.globalAlpha = killed ? 0.75 : 0.88 + 0.12 * Math.max(s.flash, a.state !== 'idle' ? 1 : 0);
     ctx.drawImage(spr.c, x - spr.o, y - spr.o, spr.c.width / DPR, spr.c.height / DPR); ctx.globalAlpha = 1;
     s.x = x; s.y = y;
   }
@@ -247,12 +289,12 @@ function draw(dt, T) {
           const sec = sectors.get(o.s.a.family); if (sec) sec.flash = 1; label(o.x, o.y - 8, 'REJECTED', DN); }
         else { if (o.out) landFill(o.s, o.out, o.col); shots.splice(i, 1); continue; } } }
     else { o.x = o.sx + (o.ex - o.sx) * o.t; o.y = o.sy + (o.ey - o.sy) * o.t; if (o.t >= 1) { shots.splice(i, 1); continue; } }
-    ctx.strokeStyle = hexA(o.phase === 'out' ? DN : o.col, 0.55); ctx.lineWidth = 1.6; ctx.beginPath();
+    ctx.strokeStyle = hexA(o.phase === 'out' ? DN : o.col, 0.75); ctx.lineWidth = 2; ctx.shadowColor = o.phase === 'out' ? DN : o.col; ctx.shadowBlur = 8; ctx.beginPath();
     const bx = o.x - (o.x - (o.phase === 'in' ? o.sx : o.sx)) * 0.25, by = o.y - (o.y - o.sy) * 0.25; ctx.moveTo(bx, by); ctx.lineTo(o.x, o.y); ctx.stroke();
-    ctx.fillStyle = o.phase === 'out' ? DN : '#fff'; ctx.beginPath(); ctx.arc(o.x, o.y, 1.9, 0, 7); ctx.fill();
+    ctx.shadowBlur = 0; ctx.fillStyle = o.phase === 'out' ? DN : '#fff'; ctx.beginPath(); ctx.arc(o.x, o.y, 2.1, 0, 7); ctx.fill();
   }
   for (let i = beams.length - 1; i >= 0; i--) { const b = beams[i]; b.life -= dt; if (b.life <= 0) { beams.splice(i, 1); continue; }
-    ctx.strokeStyle = hexA(b.col, b.life * 1.4); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(C.x, C.y); ctx.lineTo(b.s.x, b.s.y); ctx.stroke(); }
+    ctx.strokeStyle = hexA(b.col, b.life * 1.4); ctx.lineWidth = 1.8; ctx.shadowColor = b.col; ctx.shadowBlur = 10; ctx.beginPath(); ctx.moveTo(C.x, C.y); ctx.lineTo(b.s.x, b.s.y); ctx.stroke(); ctx.shadowBlur = 0; }
   for (let i = zaps.length - 1; i >= 0; i--) { const z = zaps[i]; z.life -= dt; if (z.life <= 0) { zaps.splice(i, 1); continue; }
     ctx.strokeStyle = `rgba(196,165,116,${z.life * 1.4})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(z.x0, z.y0);
     for (let k = 1; k <= 6; k++) { const f = k / 6; ctx.lineTo(z.x0 + (z.s.x - z.x0) * f + (Math.random() - 0.5) * 8, z.y0 + (z.s.y - z.y0) * f + (Math.random() - 0.5) * 8); } ctx.stroke(); }
@@ -282,7 +324,11 @@ function renderHeader() {
   $('hud').innerHTML = `<span>${coin} · 264 agents · 1m entries only</span><span>0.80 / 1.20·0.80 / 0.60${nx != null ? ' · next 1m ' + nx + 's' : ''}</span>`;
 }
 function liveTick() {
-  if (!F) return; const age = Date.now() / 1000 - F.t; const el = $('live');
+  const el = $('live');
+  const rx = lastRx ? (Date.now() - lastRx) / 1000 : 1e9;
+  // If the box clock and the phone clock disagree by >1h, ignore F.t and trust receipt time.
+  let age = rx;
+  if (F && lastRx && Math.abs(Date.now() / 1000 - F.t) < 3600) age = Math.max(rx, Date.now() / 1000 - F.t);
   el.className = 'live ' + (age < 8 ? 'on' : age < 40 ? 'stale' : 'off');
   $('liveTxt').textContent = age < 8 ? `LIVE ${Math.max(0, age).toFixed(1)}s` : age < 40 ? `STALE ${age.toFixed(0)}s` : 'OFFLINE';
   el.title = `transport: ${transport}`;
