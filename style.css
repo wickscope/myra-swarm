@@ -50,8 +50,7 @@ label{font-family:var(--cond);font-size:11px;letter-spacing:.16em;text-transform
 .tab{display:none}.tab.on{display:block}
 .arena{position:relative;margin:14px 0 0;overflow:hidden;background:var(--bg);border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 #arena{display:block;width:100%;touch-action:manipulation}
-.arena-hud{display:flex;justify-content:space-between;gap:10px;padding:10px 0 0;font:400 10px var(--mono);color:var(--mut);letter-spacing:.02em}
-.arena-hud span{white-space:nowrap}
+.arena-hud{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;padding:10px 0 0;font:400 10px var(--mono);color:var(--mut);letter-spacing:.02em}
 .arena{margin-top:8px}
 
 .legend{margin-top:16px;padding:0;background:none;border:0}

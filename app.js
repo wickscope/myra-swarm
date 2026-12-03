@@ -279,7 +279,7 @@ function renderHeader() {
   const nx = F.next && F.next['1m'] ? Math.max(0, Math.round(F.next['1m'] - Date.now() / 1000)) : null;
   const coin = (F.coin || (F.pairs[0] && F.pairs[0].s) || 'SOLUSDT').replace('USDT','');
   const px = F.pairs[0] && F.pairs[0].px;
-  $('hud').innerHTML = `<span>${coin} · 264 agents · 1m entries only</span><span>reclaim 0.80/0.80 · depth 1.20/0.80 · tight 0.60/0.60${nx != null ? ' · 1m ' + nx + 's' : ''}</span>`;
+  $('hud').innerHTML = `<span>${coin} · 264 agents · 1m entries only</span><span>0.80 / 1.20·0.80 / 0.60${nx != null ? ' · next 1m ' + nx + 's' : ''}</span>`;
 }
 function liveTick() {
   if (!F) return; const age = Date.now() / 1000 - F.t; const el = $('live');
