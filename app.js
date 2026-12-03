@@ -359,6 +359,7 @@ function renderRisk() {
   <div class="card"><h4>Rules</h4>
     <div class="kv"><span>Full-port slot</span><b>${(r.slot_pct * 100).toFixed(2)}% of equity each (no $5.50 minimum)</b></div>
     <div class="kv"><span>Coin</span><b>${(F.coin || 'SOLUSDT').replace('USDT','')} only</b></div>
+    <div class="kv"><span>Leverage</span><b>${((F.scalp && F.scalp.leverage) || 1)}x paper${((F.scalp && F.scalp.leverage) || 1) <= 1 ? ' (spot)' : ' (perp-style)'}</b></div>
     <div class="kv"><span>Entries</span><b>Closed 1m signals only (no 1s tick entries). Fees 0.10% + 0.05% slip / side</b></div>
     <div class="kv"><span>Reclaim (96)</span><b>TP 0.80% / SL 0.80%</b></div>
     <div class="kv"><span>Depth (96)</span><b>TP 1.20% / SL 0.80%</b></div>
