@@ -4,8 +4,8 @@
 (() => {
 'use strict';
 const $ = (id) => document.getElementById(id);
-const FAM = { trend: '#4C8DFF', reversion: '#19C2B0', scalp: '#B6F24A', breakout: '#FFB020', momentum: '#FF4FA3' };
-const FAM_LABEL = { trend: 'tight', reversion: 'reclaim', scalp: 'depth', breakout: 'wick', momentum: 'tick' };
+const FAM = { trend: '#4C8DFF', reversion: '#19C2B0', scalp: '#B6F24A', breakout: '#FFB020', momentum: '#FF4FA3', copy: '#FF7A2F' };
+const FAM_LABEL = { trend: 'tight', reversion: 'reclaim', scalp: 'depth', breakout: 'wick', momentum: 'tick', copy: 'copy' };
 const UP = '#6F8F6A', DN = '#C4544A', RED = '#E01B12', WARN = '#C4A574';
 const PT = { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit', second: '2-digit' };
 const usd = (v, d = 2) => (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -25,7 +25,7 @@ function onFrame(f) {
   f.agents = agents; f.cols = cols;
   const first = !F; F = f; lastRx = Date.now();
   F.A = agents.map((r) => Object.fromEntries(cols.map((c, i) => [c, r[i]])));
-  try { sessionStorage.setItem('myra-last-frame', JSON.stringify({ t: f.t, agents, cols, families: f.families, equity: f.equity, start: f.start, goal: f.goal, peak: f.peak, cash: f.cash, exposure: f.exposure, counts: f.counts, coin: f.coin, pairs: f.pairs, events: f.events, trades: f.trades, risk: f.risk, scalp: f.scalp, breaker: f.breaker, mode: f.mode, style: f.style, v: f.v, started: f.started, next: f.next, curve: f.curve })); } catch (e) {}
+  try { sessionStorage.setItem('myra-last-frame', JSON.stringify({ t: f.t, agents, cols, families: f.families, equity: f.equity, start: f.start, goal: f.goal, peak: f.peak, cash: f.cash, exposure: f.exposure, counts: f.counts, coin: f.coin, pairs: f.pairs, events: f.events, trades: f.trades, risk: f.risk, scalp: f.scalp, breaker: f.breaker, mode: f.mode, style: f.style, v: f.v, started: f.started, next: f.next, curve: f.curve, leaders: f.leaders })); } catch (e) {}
   if (first) { layout(); lastEvent = (f.events && f.events.length) ? f.events[f.events.length - 1].i : 0; }
   else ingest(f.events || []);
   syncAgents(); renderHeader(); renderTicker();
@@ -257,15 +257,16 @@ function draw(dt, T) {
       const jit = a.tf === '1m' ? 1.1 : 0.6, sp = a.tf === '1m' ? 7 : 3; const p = posOf(s);
       x = p.x + Math.sin(T * sp + s.ph) * jit; y = p.y + Math.cos(T * sp * 0.8 + s.ph) * jit;
     }
-    s.glow = Math.max(a.state === 'signal' ? 0.7 : a.state === 'long' ? 0.55 : 0.22, s.glow - dt * 0.9); s.flash = Math.max(0, s.flash - dt * 2.5);
+    const inPos = a.state === 'long' || a.state === 'short';
+    s.glow = Math.max(a.state === 'signal' ? 0.7 : inPos ? 0.55 : 0.22, s.glow - dt * 0.9); s.flash = Math.max(0, s.flash - dt * 2.5);
     const col = FAM[a.family] || '#9AA';
     if (!killed) {
-      const haloR = (a.state === 'long' ? 16 : a.state === 'signal' ? 14 : 11) + s.glow * 6;
+      const haloR = (inPos ? 16 : a.state === 'signal' ? 14 : 11) + s.glow * 6;
       const hg = ctx.createRadialGradient(x, y, 2, x, y, haloR);
-      const hc = a.state === 'long' ? (a.upnl >= 0 ? UP : DN) : col;
+      const hc = inPos ? (a.upnl >= 0 ? UP : DN) : col;
       hg.addColorStop(0, hexA(hc, 0.18 + 0.28 * s.glow)); hg.addColorStop(0.45, hexA(hc, 0.08 + 0.12 * s.glow)); hg.addColorStop(1, hexA(hc, 0));
       ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(x, y, haloR, 0, 7); ctx.fill();
-      if (a.state === 'long') { ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.strokeStyle = hexA(a.upnl >= 0 ? UP : DN, 0.7); ctx.lineWidth = 1.2; ctx.stroke(); }
+      if (inPos) { ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.strokeStyle = hexA(a.upnl >= 0 ? UP : DN, 0.7); ctx.lineWidth = 1.2; ctx.stroke(); }
     }
     const spr = botSprite(col, a.role, killed && s.grey > 0.5);
     ctx.globalAlpha = killed ? 0.75 : 0.88 + 0.12 * Math.max(s.flash, a.state !== 'idle' ? 1 : 0);
@@ -321,7 +322,10 @@ function renderHeader() {
   const nx = F.next && F.next['1m'] ? Math.max(0, Math.round(F.next['1m'] - Date.now() / 1000)) : null;
   const coin = (F.coin || (F.pairs[0] && F.pairs[0].s) || 'SOLUSDT').replace('USDT','');
   const px = F.pairs[0] && F.pairs[0].px;
-  $('hud').innerHTML = `<span>${coin} · 264 agents · 1m entries only</span><span>0.80 / 1.20·0.80 / 0.60${nx != null ? ' · next 1m ' + nx + 's' : ''}</span>`;
+  const nAg = (F.A && F.A.length) || (F.scalp && F.scalp.n) || 0;
+  const leaders = (F.leaders || []).map((l) => l.name).filter(Boolean);
+  const fee = F.scalp && F.scalp.fee_taker != null ? `HL ${((F.scalp.fee_taker||0)*100).toFixed(3)}%/${((F.scalp.fee_maker||0)*100).toFixed(3)}%` : 'HL fees';
+  $('hud').innerHTML = `<span>${coin}+BTC · ${nAg} agents · copy + 1m union</span><span>${fee} · cap ${((F.scalp && F.scalp.leverage_cap) || 3)}x${leaders.length ? ' · ' + leaders.join(', ') : ''}${nx != null ? ' · next 1m ' + nx + 's' : ''}</span>`;
 }
 function liveTick() {
   const el = $('live');
@@ -359,7 +363,7 @@ document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('cli
   if (activeTab === 'arena') requestAnimationFrame(layout); else if (F) renderTab(); window.scrollTo({ top: 0 });
 }));
 const CHIPS = [['all', 'All'], ['long', 'In position'], ['killed', 'Killed'],
-  ['reversion', 'Reclaim'], ['scalp', 'Depth'], ['trend', 'Tight'],
+  ['copy', 'Copy'], ['reversion', 'Reclaim'], ['scalp', 'Depth'], ['trend', 'Tight'],
   ['1m', '1m']];
 $('chips').innerHTML = CHIPS.map(([k, l]) => `<button data-f="${k}" class="${k === 'all' ? 'on' : ''}">${l}</button>`).join('');
 $('chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; agentFilter = b.dataset.f;
@@ -368,19 +372,19 @@ function renderTab() {
   if (activeTab === 'agents') renderAgents(); else if (activeTab === 'trades') renderTrades(); else if (activeTab === 'risk') renderRisk();
 }
 function renderAgents() {
-  const f = agentFilter; let L = F.A.filter((a) => f === 'all' || a.role === f || a.family === f || a.tf === f || (f === 'long' && a.upnl != null) || (f === 'killed' && a.status === 'killed'));
+  const f = agentFilter; let L = F.A.filter((a) => f === 'all' || a.role === f || a.family === f || a.tf === f || a.leader === f || (f === 'long' && a.upnl != null) || (f === 'killed' && a.status === 'killed') || (f === 'copy' && (a.family === 'copy' || a.role === 'copy')));
   const rank = (a) => (a.upnl != null ? 0 : a.state === 'signal' ? 1 : a.status === 'killed' ? 3 : 2);
   L.sort((a, b) => rank(a) - rank(b) || (b.pnl + (b.upnl || 0)) - (a.pnl + (a.upnl || 0)));
-  $('agentList').innerHTML = L.map((a) => { const col = FAM[a.family]; const pn = a.pnl + (a.upnl || 0); const st = a.status === 'killed' ? 'killed' : a.state;
+  $('agentList').innerHTML = L.map((a) => { const col = FAM[a.family]; const pn = a.pnl + (a.upnl || 0); const st = a.status === 'killed' ? 'killed' : a.state; const who = a.leader ? ` · ${a.leader}` : '';
     return `<div class="row ${a.status === 'killed' ? 'killed' : ''}"><div class="dot ${a.role === 'voter' ? 'v' : ''}" style="background:${col};border-color:${col}"></div>
-    <div style="min-width:0"><div class="nm">${a.id}</div><div class="sub">${a.strat} · ${a.pair.replace('USDT', '')} · ${a.tf} · ${a.role}${a.variant !== 'base' ? ' · ' + a.variant + ' exits' : ''}${a.note ? ' · ' + a.note : ''}</div></div>
+    <div style="min-width:0"><div class="nm">${a.id}${who}</div><div class="sub">${a.strat} · ${a.pair.replace('USDT', '')} · ${a.tf} · ${a.role}${a.variant !== 'base' ? ' · ' + a.variant + ' exits' : ''}${a.note ? ' · ' + a.note : ''}</div></div>
     <div class="r"><span class="pill ${st}">${st}</span><div class="${pn > 0 ? 'up' : pn < 0 ? 'dn' : ''}">${a.trades || a.upnl != null ? sgn(pn, 3) : '—'}</div></div></div>`; }).join('') || '<div class="empty">No agents match this filter.</div>';
 }
 function renderTrades() {
   const m = new Map(dbTrades); (F.trades || []).forEach((t) => m.set(t.id, t));
   const L = [...m.values()].map((t) => ({ ...t, ts: typeof t.ts === 'string' ? Date.parse(t.ts) / 1000 : t.ts })).sort((a, b) => b.ts - a.ts).slice(0, 150);
   $('tradeList').innerHTML = L.length ? L.map((t) => `<div class="trow"><div class="side ${t.side}">${t.side}</div>
-    <div style="min-width:0"><div class="nm" style="font:600 12.5px var(--mono)">${t.pair.replace('USDT', '')} · ${fmtPx(t.price)}</div><div class="sub" style="font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.agent} · ${t.reason || ''}</div></div>
+    <div style="min-width:0"><div class="nm" style="font:600 12.5px var(--mono)">${t.pair.replace('USDT', '')} · ${fmtPx(t.price)}</div><div class="sub" style="font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.leader ? t.leader + ' · ' : ''}${t.agent} · ${t.reason || ''}</div></div>
     <div class="r" style="text-align:right;font:500 12px var(--mono)"><div class="${t.pnl > 0 ? 'up' : t.pnl < 0 ? 'dn' : ''}">${t.pnl == null ? usd(t.qty * t.price) : sgn(t.pnl, 3)}</div><div style="font-size:10.5px;color:var(--mut)">${tPT(t.ts)}</div></div></div>`).join('')
     : '<div class="empty">No paper fills yet today.</div>';
 }
@@ -404,13 +408,15 @@ function renderRisk() {
   <div class="card"><h4>Bench · killed agents (${killed.length})</h4>${killed.length ? killed.map((a) => `<div class="kv"><span>${a.id}</span><b class="dn">${a.note || 'killed'}</b></div>`).join('') : '<div class="empty">No agent has been killed yet.</div>'}</div>
   <div class="card"><h4>Rules</h4>
     <div class="kv"><span>Full-port slot</span><b>${(r.slot_pct * 100).toFixed(2)}% of equity each (no $5.50 minimum)</b></div>
-    <div class="kv"><span>Coin</span><b>${(F.coin || 'SOLUSDT').replace('USDT','')} only</b></div>
-    <div class="kv"><span>Leverage</span><b>${((F.scalp && F.scalp.leverage) || 1)}x paper${((F.scalp && F.scalp.leverage) || 1) <= 1 ? ' (spot)' : ' (perp-style)'}</b></div>
-    <div class="kv"><span>Entries</span><b>Closed 1m signals only (no 1s tick entries). Fees 0.10% + 0.05% slip / side</b></div>
-    <div class="kv"><span>Reclaim (96)</span><b>TP 0.80% / SL 0.80%</b></div>
-    <div class="kv"><span>Depth (96)</span><b>TP 1.20% / SL 0.80%</b></div>
-    <div class="kv"><span>Tight dip (72)</span><b>TP 0.60% / SL 0.60% · 60-min time stop</b></div>
-    <div class="kv"><span>Gross cap</span><b>${(r.max_gross_pct * 100).toFixed(0)}% full-port · spot, no leverage</b></div>
+    <div class="kv"><span>Markets</span><b>SOL + BTC paper perps</b></div>
+    <div class="kv"><span>Leverage</span><b>own ${( (F.scalp && F.scalp.leverage) || 1)}x · copy match leader, cap ${( (F.scalp && F.scalp.leverage_cap) || 3)}x</b></div>
+    <div class="kv"><span>Fees</span><b>Hyperliquid perp maker ${((((F.scalp&&F.scalp.fee_maker)||0.00015)*100).toFixed(3))}% / taker ${((((F.scalp&&F.scalp.fee_taker)||0.00045)*100).toFixed(3))}%</b></div>
+    <div class="kv"><span>Copy sleeve</span><b>50% of equity, 5 verified Hyperliquid leaders, new SOL/BTC fills only</b></div>
+    <div class="kv"><span>Entries</span><b>Live copy of leader fills + closed 1m union (no 1s tick entries)</b></div>
+    <div class="kv"><span>Reclaim (80)</span><b>TP 0.80% / SL 0.80%</b></div>
+    <div class="kv"><span>Depth (80)</span><b>TP 1.20% / SL 0.80%</b></div>
+    <div class="kv"><span>Tight dip (60)</span><b>TP 0.60% / SL 0.60% · 60-min time stop</b></div>
+    <div class="kv"><span>Gross cap</span><b>${(r.max_gross_pct * 100).toFixed(0)}% of equity (3x max)</b></div>
     <div class="kv"><span>Max open positions</span><b>${r.max_open}</b></div>
     <div class="kv"><span>Kill an agent at</span><b>${r.kill_losses} losses in a row or -${usd(r.kill_loss_usd)}</b></div>
     <div class="kv"><span>Global breaker</span><b>-${(r.global_dd * 100).toFixed(0)}% from peak</b></div></div>`;
