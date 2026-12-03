@@ -45,7 +45,7 @@ label{font-family:var(--cond);font-size:11px;letter-spacing:.16em;text-transform
 .kpis span{font-family:var(--cond);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
 
 .ticker{margin:0 -18px;padding:8px 18px;border-bottom:1px solid var(--line);font:400 12px var(--mono);color:var(--tx2)}
-.tk{display:block;padding:0;animation:none}
+.tk{display:flex;flex-wrap:wrap;gap:14px;padding:0;animation:none}
 .tk span{margin:0;color:var(--tx2)}
 .tk span b{color:var(--tx);font-weight:500;margin-right:8px}
 
