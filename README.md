@@ -1,12 +1,10 @@
-# MYRA Swarm — paper trading snapshot
+# MYRA Swarm Control (paper trading, live view)
 
-This is a **static, read-only snapshot** of a paper (simulated) crypto trading dashboard.
+A read-only live dashboard for a **paper-trading** crypto agent swarm (264 simulated agents across 24 markets).
+No real orders are placed, and no exchange or wallet keys exist anywhere in this project.
 
-- Not a live account feed. Numbers do not update.
-- Paper trading only: no exchange credentials, no real orders, no wallet keys.
-- Snapshot time: **Dec 3, 2026, 11:39 AM PT**
-- MYRA character © No-Think Technologies.
+- The swarm runs privately and publishes display state to a Supabase project.
+- This page reads that state live with Supabase Realtime, using a publishable key that can only SELECT the two display tables (RLS-enforced; no writes).
+- Market data: Binance public market-data mirror.
 
-Open the GitHub Pages site from this repository to view the dashboard on a phone or desktop.
-
-To refresh the published snapshot later, run `app/publish_snapshot.sh` from the project that builds this site (requires GitHub access). That script copies only these static files, scans them for secrets, and pushes a new snapshot commit.
+MYRA character © No-Think Technologies. Not financial advice.
