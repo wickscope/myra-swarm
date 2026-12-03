@@ -4,8 +4,8 @@
 (() => {
 'use strict';
 const $ = (id) => document.getElementById(id);
-const FAM = { trend: '#6A8A7E', reversion: '#C45C4A', scalp: '#C6B280', breakout: '#B07A45', momentum: '#8B6B78' };
-const FAM_LABEL = { trend: 'bounce', reversion: 'dip', scalp: 'stoch', breakout: 'wick', momentum: 'tick' };
+const FAM = { trend: '#4C8DFF', reversion: '#19C2B0', scalp: '#B6F24A', breakout: '#FFB020', momentum: '#FF4FA3' };
+const FAM_LABEL = { trend: 'tight', reversion: 'reclaim', scalp: 'depth', breakout: 'wick', momentum: 'tick' };
 const UP = '#6F8F6A', DN = '#C4544A', RED = '#E01B12', WARN = '#C4A574';
 const PT = { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit', second: '2-digit' };
 const usd = (v, d = 2) => (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -187,7 +187,7 @@ function frame(now) {
 function draw(dt, T) {
   ctx.clearRect(0, 0, W, H);
   if (!F) { ctx.fillStyle = '#8A7C76'; ctx.font = '500 12px "IBM Plex Mono",monospace'; ctx.textAlign = 'center'; ctx.fillText('connecting to live swarm…', W / 2, H / 2); return; }
-  // family wedges + one circular SOL price line
+  // family wedges (price sparkline ring removed)
   ctx.font = '600 10px "Archivo Narrow",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const sec of sectors.values()) {
     sec.pulse = Math.max(0, sec.pulse - dt * 1.4); sec.flash = Math.max(0, sec.flash - dt * 2.2);
@@ -202,15 +202,6 @@ function draw(dt, T) {
       ctx.beginPath(); ctx.arc(C.x, C.y, R.shield, sec.a0 + 0.04, sec.a1 - 0.04);
       ctx.strokeStyle = `rgba(196,84,74,${0.25 + 0.7 * sec.flash})`; ctx.lineWidth = 2; ctx.stroke();
     }
-  }
-  const p = (F.pairs && F.pairs[0]) || {};
-  const sp = p.sp || [];
-  if (sp.length > 2) {
-    const mn = Math.min(...sp), mx = Math.max(...sp), mid = (mn + mx) / 2, rng = Math.max(mx - mn, 0.002);
-    ctx.beginPath();
-    sp.forEach((v, j) => { const a = -Math.PI / 2 + Math.PI * 2 * j / (sp.length - 1); const r = R.line + (v - mid) / rng * W * 0.045;
-      const x = C.x + Math.cos(a) * r, y = C.y + Math.sin(a) * r; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
-    const lastV = sp[sp.length - 1] - sp[0]; ctx.strokeStyle = lastV >= 0 ? 'rgba(111,143,106,.95)' : 'rgba(196,84,74,.95)'; ctx.lineWidth = 1.4; ctx.stroke();
   }
   // core: MYRA coordinator
   coreFlash = Math.max(0, coreFlash - dt * 2);

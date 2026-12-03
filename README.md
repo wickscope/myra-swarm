@@ -1,7 +1,13 @@
 # MYRA Swarm Control (paper trading, live view)
 
 A read-only live dashboard for a **paper-trading** crypto agent swarm.
-264 agents micro-scalp **SOLUSDT** only, splitting one paper account (full-port). Default take-profit is 0.50% with a 0.50% stop-loss. Fees of 0.10% plus 0.05% slippage are charged on every fill. The goal is $1,000.
+264 agents trade **SOLUSDT** only, splitting one paper account (full-port).
+Entries fire only on closed 1-minute signals from walk-forward-validated
+families (band-reclaim, depth pullback, tight dip). Price is still polled
+every second so stops and take-profits can exit on the tick. Take-profit /
+stop-loss are 0.80%/0.80% (reclaim), 1.20%/0.80% (depth), or 0.60%/0.60%
+with a 60-minute time stop (tight dip). Fees of 0.10% plus 0.05% slippage
+are charged on every fill. The goal is $1,000.
 
 No real orders are placed, and no exchange or wallet keys exist in this project.
 
