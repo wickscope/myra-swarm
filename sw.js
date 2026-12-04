@@ -1,9 +1,19 @@
-// App-shell cache only. Live data (Supabase) is never cached.
-const C = 'myra-live-v21', SHELL = ['./', './index.html', './style.css', './app.js', './config.js', './fonts.css', './arena.bundle.js', './vendor/supabase-2.120.0.js', './img/myra-256.png', './img/icon-192.png', './img/grok-bot.svg'];
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(C).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+// MYRA service worker v22. Network-first for everything on this origin (revalidates with the server, so a stale HTTP cache can
+// never pair an old script with a new page), cache only as an offline fallback. Live data (Supabase) is never touched.
+// skipWaiting + clients.claim, and when it replaces an older worker it reloads the open pages once so nobody is left on a mixed build.
+const C = 'myra-live-v22';
+self.addEventListener('install', () => { self.skipWaiting(); });
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    const ks = await caches.keys(); const upgraded = ks.some((k) => k !== C && k.indexOf('myra-live-') === 0);
+    await Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)));
+    await self.clients.claim();
+    if (upgraded) { const cs = await self.clients.matchAll({ type: 'window' }); cs.forEach((c) => { try { c.navigate(c.url); } catch (err) {} }); }
+  })());
+});
 self.addEventListener('fetch', (e) => {
-  const u = new URL(e.request.url);
-  if (u.origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then((r) => { const cp = r.clone(); caches.open(C).then((c) => c.put(e.request, cp)); return r; }).catch(() => caches.match(e.request)));
+  const r = e.request; if (r.method !== 'GET') return;
+  const u = new URL(r.url); if (u.origin !== location.origin) return;
+  e.respondWith(fetch(r, { cache: 'no-cache' }).then((res) => { if (res.ok) { const cp = res.clone(); caches.open(C).then((c) => c.put(r, cp)).catch(() => {}); } return res; })
+    .catch(() => caches.match(r).then((m) => m || caches.match('./index.html'))));
 });

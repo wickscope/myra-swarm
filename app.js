@@ -4,6 +4,14 @@
    WebGL cinematic arena (three.js + bloom) with a Canvas2D fallback. */
 (() => {
 'use strict';
+// Build guard: a stale cached HTML paired with a newer/older script is the classic way to end up stuck on "Connecting".
+// If the HTML we were loaded with is not this build, reload once under a fresh URL (the service worker is network-first).
+const BUILD = '22';
+if (window.__MYRA_BUILD !== BUILD) {
+  let done = false; try { done = !!sessionStorage.getItem('myra-rl-' + BUILD); sessionStorage.setItem('myra-rl-' + BUILD, '1'); } catch (e) { done = true; }
+  if (!done) { location.replace(location.pathname + '?v=' + BUILD + location.hash); return; }
+}
+const safe = (fn) => { try { fn(); } catch (e) { console.warn('MYRA render:', fn.name || 'fn', e && e.message); } };
 const _el = {};
 const $ = (id) => _el[id] || (_el[id] = document.getElementById(id));
 // DOM writers that skip identical values (no needless style/layout work)
@@ -52,10 +60,10 @@ function processFrame(f) {
   const first = !F; F = f;
   const nc = cols.length; F.A = agents.map((r) => { const o = {}; for (let i = 0; i < nc; i++) o[cols[i]] = r[i]; return o; });
   saveFrame(f, agents, cols);
-  if (first) { layout(); lastEvent = (f.events && f.events.length) ? f.events[f.events.length - 1].i : 0; }
-  else ingest(f.events || []);
-  if (glArena) { glArena.sync(F); }
-  nqWatch(); renderStatus(); renderShots(); drawSpark();
+  // each piece is isolated: one failing renderer must never keep the page on "Connecting"
+  safe(() => { if (first) { layout(); lastEvent = (f.events && f.events.length) ? f.events[f.events.length - 1].i : 0; } else ingest(f.events || []); });
+  safe(() => { if (glArena) glArena.sync(F); });
+  safe(nqWatch); safe(renderStatus); safe(renderShots); safe(drawSpark);
 }
 function loadCachedFrame() {
   try {
@@ -67,14 +75,23 @@ function loadCachedFrame() {
 }
 const cfg = window.MYRA_CONFIG || {};
 let sb = null;
-async function poll() {
+// REST read of the one frame row, with a hard timeout so a stalled connection can never wedge the app
+async function fetchFrame() {
+  const ac = window.AbortController ? new AbortController() : null; const to = setTimeout(() => { if (ac) ac.abort(); }, 4000);
   try {
-    const r = await fetch(`${cfg.supabaseUrl}/rest/v1/swarm_frame?id=eq.1&select=frame`, { headers: { apikey: cfg.supabaseKey }, cache: 'no-store' });
-    if (r.ok) { const j = await r.json(); if (j[0]) onFrame(j[0].frame); }
-  } catch (e) { /* offline */ }
+    const r = await fetch(`${cfg.supabaseUrl}/rest/v1/swarm_frame?id=eq.1&select=frame`, { headers: { apikey: cfg.supabaseKey }, cache: 'no-store', signal: ac ? ac.signal : undefined });
+    return r.ok ? await r.json() : null;
+  } catch (e) { return null; } finally { clearTimeout(to); }
+}
+async function poll(first) {
+  let j = null;
+  if (first && window.__f0) { j = await window.__f0; window.__f0 = null; } // the request index.html already started while scripts were loading
+  if (!j || !j[0]) j = await fetchFrame();
+  if (j && j[0] && j[0].frame) { if (!transport || transport === '—') transport = 'polling'; onFrame(j[0].frame); }
 }
 let chan = null;
 function subscribe() {
+  if (!sb) return;
   if (chan) { try { sb.removeChannel(chan); } catch (e) {} chan = null; }
   chan = sb.channel('myra-live-' + Math.random().toString(36).slice(2, 7))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'swarm_frame' }, (p) => { if (p.new && p.new.frame) { transport = 'realtime'; onFrame(p.new.frame); } })
@@ -84,17 +101,22 @@ function subscribe() {
       else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') { transport = 'polling'; setTimeout(() => { if (Date.now() - lastRx > 4000) subscribe(); }, 4000); }
     });
 }
-async function connect() {
+function connect() {
   loadCachedFrame();
-  if (!cfg.supabaseUrl || !window.supabase) { transport = 'local'; return localPoll(); }
-  sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  await poll();
-  try { const { data } = await sb.from('swarm_trades').select('*').order('ts', { ascending: false }).limit(120); (data || []).forEach((t) => dbTrades.set(t.id, t)); } catch (e) {}
-  subscribe();
-  // REST fallback: if no frame for 3s (socket dropped, phone woke up), poll every 2s until realtime is back
-  setInterval(() => { if (Date.now() - lastRx > 3000) { transport = 'polling'; poll(); } }, 2000);
-  // phones kill websockets in the background: on wake, fetch now and resubscribe
-  const wake = () => { if (document.hidden) return; poll(); if (Date.now() - lastRx > 3000) subscribe(); };
+  if (!cfg.supabaseUrl) { transport = 'local'; localPoll(); return; }
+  // 1) first paint from REST immediately; 2) REST keeps polling whenever no frame arrived for 3s (never waits on realtime)
+  poll(true);
+  setInterval(() => { if (!document.hidden && (!F || Date.now() - lastRx > 3000)) { transport = 'polling'; poll(); } }, 1500);
+  // 3) realtime on top, fully optional: if the library or the socket fails, polling carries on
+  try {
+    if (window.supabase) {
+      sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      subscribe();
+      Promise.resolve(sb.from('swarm_trades').select('*').order('ts', { ascending: false }).limit(120)).then(({ data }) => (data || []).forEach((t) => dbTrades.set(t.id, t))).catch(() => {});
+    }
+  } catch (e) { console.warn('MYRA realtime unavailable, polling only', e && e.message); }
+  // phones/laptops kill websockets in the background: on wake, fetch now and resubscribe
+  const wake = () => { if (document.hidden) return; poll(); if (sb && Date.now() - lastRx > 3000) { try { subscribe(); } catch (e) {} } };
   document.addEventListener('visibilitychange', wake); window.addEventListener('online', wake); window.addEventListener('pageshow', wake);
 }
 async function localPoll() {
@@ -169,10 +191,9 @@ function ingest(evs) {
 let last = performance.now(), looping = false;
 function loop(now) {
   if (document.hidden) { looping = false; return; } // tab hidden: render nothing, schedule nothing
-  const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
-  tickEquity(dt);
-  if (glArena) glArena.frame(dt);
   requestAnimationFrame(loop);
+  const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
+  try { tickEquity(dt); if (glArena) glArena.frame(dt); } catch (e) { if (!loop.warned) { loop.warned = 1; console.warn('MYRA frame error', e && e.message); } }
 }
 function startLoop() { if (looping || document.hidden) return; looping = true; last = performance.now(); if (glArena && glArena.resume) glArena.resume(); requestAnimationFrame(loop); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) startLoop(); });
@@ -271,7 +292,7 @@ function renderShots() {
   L.sort((a, b) => b.ts - a.ts);
   const top = L.slice(0, 6);
   const key = top.map((x) => x.c + x.pnl.toFixed(3) + ago(x.ts)).join('|'); if (key === shotsKey) return; shotsKey = key;
-  const el = $('shots');
+  const el = $('shots'); if (!el) return;
   el.innerHTML = '<span class="lbl">LAST SHOTS</span>' + (top.length ? top.map((x) => { const hit = x.pnl > 0.0005; return `<span class="shot ${hit ? 'hit' : 'miss'}"><i></i>${sgn(x.pnl)}<em>${x.c}${x.ts ? ' · ' + ago(x.ts) : ''}</em></span>`; }).join('') : '<span class="none">none yet</span>');
 }
 
@@ -282,7 +303,7 @@ function liveTick() {
   if (F && F.t) age = Math.max(lastRx ? 0 : rx, Date.now() / 1000 - F.t);
   if (!F) age = 1e9;
   setC('live', 'live ' + (age < 8 ? 'on' : age < 40 ? 'stale' : 'off'));
-  setT('liveTxt', !F ? 'CONNECTING' : age < 8 ? `LIVE ${Math.max(0, age).toFixed(1)}s` : age < 40 ? `STALE ${age.toFixed(0)}s` : `OFFLINE · last ${new Date(F.t * 1000).toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' })} PT`);
+  setT('liveTxt', !F ? (performance.now() > 9000 ? 'OFFLINE · retrying' : 'CONNECTING') : age < 8 ? `LIVE ${Math.max(0, age).toFixed(1)}s` : age < 40 ? `STALE ${age.toFixed(0)}s` : `OFFLINE · last ${new Date(F.t * 1000).toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' })} PT`);
   if ((ltN++ & 7) === 0) { const st = glArena && glArena.stats ? glArena.stats() : null; $('live').title = `transport: ${transport} · ${glArena ? glArena.kind : 'no arena'}` + (glArena && glArena.fps ? ` · ${glArena.fps().toFixed(0)} fps` : '') + (st ? ` · q${st.tier}` : ''); }
   if ((ltN % 60) === 1) { renderStatus(); renderShots(); } // clock-driven bits (NQ session, "5m ago")
   const off = !!F && age >= 40; if (off !== offNow) { offNow = off; document.body.classList.toggle('offline', off); }
@@ -296,5 +317,6 @@ window.__myraFeed = (f) => { window.__myraHold = true; processFrame(f); }; // vi
 window.__myraStats = () => (glArena && glArena.stats ? glArena.stats() : null);
 
 document.body.dataset.tab = 'arena';
-bootArena().then(() => { startLoop(); connect(); });
+connect(); // data never waits on the arena
+bootArena().catch((e) => console.warn('MYRA arena failed', e && e.message)).then(() => { safe(startLoop); });
 })();

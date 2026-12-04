@@ -10,8 +10,8 @@
 <title>MYRA · Sniper</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="img/icon-192.png"><link rel="apple-touch-icon" href="img/icon-192.png">
-<link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="fonts.css?v=22">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <div class="arena-stage" id="arenaStage">
@@ -43,10 +43,12 @@
   <div class="arena-spacer"></div>
   <div class="shots" id="shots"><span class="lbl">LAST SHOTS</span><span class="none">none yet</span></div>
 </div>
-<script src="config.js"></script>
-<script src="vendor/supabase-2.120.0.js"></script>
-<script src="arena.bundle.js"></script>
-<script src="app.js"></script>
-<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+<script>window.__MYRA_BUILD="22"</script>
+<script src="config.js?v=22"></script>
+<script>/* first frame: start the REST read now, in parallel with the big scripts */(function(){var c=window.MYRA_CONFIG||{};if(!c.supabaseUrl||!window.fetch)return;var ac=window.AbortController?new AbortController():null,t=setTimeout(function(){if(ac)ac.abort()},3500);window.__f0=fetch(c.supabaseUrl+"/rest/v1/swarm_frame?id=eq.1&select=frame",{headers:{apikey:c.supabaseKey},cache:"no-store",signal:ac?ac.signal:undefined}).then(function(r){clearTimeout(t);return r.ok?r.json():null}).catch(function(){return null})})()</script>
+<script defer src="vendor/supabase-2.120.0.js?v=22"></script>
+<script defer src="arena.bundle.js?v=22"></script>
+<script defer src="app.js?v=22"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){});</script>
 </body>
 </html>
