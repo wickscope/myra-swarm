@@ -2,7 +2,6 @@
   --bg:#030408; --ink:#EEF3FA; --muted:#8C97AB; --dim:#566078;
   --line:rgba(160,200,255,.12); --glass:rgba(8,10,20,.78); --red:#FF2A1A; --up:#3DFFB0; --dn:#FF3B5C;
   --cy:#00E5FF; --vi:#8A5CFF; --mg:#FF2E9A;
-  --f-reversion:#19F2C4; --f-scalp:#C8FF1E; --f-trend:#3A7BFF; --f-copy:#FF5A1F;
   --sans:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
 }
@@ -42,12 +41,6 @@ body.offline .arena-stage{opacity:.55}
 .eq-chg{margin-top:5px;font:500 11px/1.2 var(--mono);color:var(--muted);min-height:14px;white-space:nowrap}
 .eq-chg.up{color:var(--up)} .eq-chg.dn{color:var(--dn)}
 /* holo tags over the 3D bots */
-.holo-tags{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden;contain:strict}
-.holo-tag{position:absolute;left:0;top:0;text-align:center;white-space:nowrap;will-change:transform;contain:layout style;backface-visibility:hidden}
-.holo-tag span:empty{display:none}
-.holo-tag b{display:block;font:700 9px/1 var(--mono);letter-spacing:.16em;color:var(--c);text-shadow:0 0 8px var(--c)}
-.holo-tag span{display:inline-block;margin-top:3px;font:600 8px/1 var(--mono);letter-spacing:.06em;color:#b9c3d6;padding:2px 5px;background:rgba(3,4,8,.6);border:1px solid rgba(255,255,255,.1)}
-.holo-tag.up span{color:var(--up);border-color:rgba(61,255,176,.45)} .holo-tag.dn span{color:var(--dn);border-color:rgba(255,59,92,.45)}
 .holo-price{position:absolute;left:0;top:0;white-space:nowrap;font:600 10px/1 var(--mono);color:#dff6ff;padding:4px 7px;background:rgba(3,4,8,.6);border:1px solid rgba(0,229,255,.35);will-change:transform}
 .holo-price b{color:#fff;font-weight:700} .holo-price em{font-style:normal} .holo-price .up{color:var(--up)} .holo-price .dn{color:var(--dn)}
 .holo-price i{display:inline-block;width:5px;height:5px;background:var(--cy);margin-right:5px;transform:rotate(45deg);box-shadow:0 0 6px var(--cy);vertical-align:1px}
