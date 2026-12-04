@@ -1,4 +1,4 @@
-/* MYRA Swarm Control — live PAPER swarm viewer.
+/* MYRA SNIPER — live PAPER swarm viewer (read-only).
    Reads the swarm frame from Supabase (publishable key, SELECT only under RLS) via Realtime,
    with REST polling as a fallback. Never writes anything.
    WebGL cinematic arena (three.js + bloom) with a Canvas2D fallback. */
@@ -26,7 +26,7 @@ const dbTrades = new Map();
 // realtime can burst; keep only the newest frame and process at most 4/s (liveness still updates instantly)
 let pendF = null, procT = 0, lastProc = 0;
 function onFrame(f) {
-  if (!f) return; lastRx = Date.now();
+  if (!f || window.__myraHold) return; lastRx = Date.now();
   if (!F) { processFrame(f); return; }
   pendF = f; if (procT) return;
   procT = setTimeout(() => { procT = 0; const g = pendF; pendF = null; if (g) processFrame(g); }, Math.max(0, 250 - (performance.now() - lastProc)));
@@ -55,9 +55,7 @@ function processFrame(f) {
   if (first) { layout(); lastEvent = (f.events && f.events.length) ? f.events[f.events.length - 1].i : 0; }
   else ingest(f.events || []);
   if (glArena) { glArena.sync(F); }
-  renderHeader(); renderTicker(); drawSpark();
-  if (activeTab !== 'arena') renderTab();
-  renderLog();
+  nqWatch(); renderStatus(); renderShots(); drawSpark();
 }
 function loadCachedFrame() {
   try {
@@ -122,7 +120,7 @@ function tickEquity(dt) {
   setT('eqVal', usd(shownEq));
   setC('eqVal', 'eq-val' + (eqFlash > 0.12 ? (eqFlashDir >= 0 ? ' tick-up' : ' tick-dn') : ''));
   const ch = shownEq / F.start - 1;
-  setT('eqChg', `${ch >= 0 ? '+' : ''}${(ch * 100).toFixed(2)}% · ${sgn(shownEq - F.start)} today`);
+  setT('eqChg', `${ch >= 0 ? '+' : ''}${(ch * 100).toFixed(2)}% · ${sgn(shownEq - F.start)}`);
   setC('eqChg', 'eq-chg ' + (ch > 0 ? 'up' : ch < 0 ? 'dn' : ''));
 }
 let eqAcc = 0;
@@ -160,7 +158,6 @@ function drawSpark() {
 // One world model, two renderers (three.js + bloom, or Canvas2D). Both live in arena.bundle.js.
 let cv = $('arena');
 let glArena = null, useGL = false;
-function syncAgents() { if (glArena && F) glArena.sync(F); }
 let fitFn = null, layoutQ = 0;
 function layout() { if (fitFn) fitFn(); if (glArena) glArena.resize(); }
 function scheduleLayout() { if (layoutQ) return; layoutQ = requestAnimationFrame(() => { layoutQ = 0; layout(); }); }
@@ -174,7 +171,7 @@ function loop(now) {
   if (document.hidden) { looping = false; return; } // tab hidden: render nothing, schedule nothing
   const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
   tickEquity(dt);
-  if (glArena && activeTab === 'arena') glArena.frame(dt);
+  if (glArena) glArena.frame(dt);
   requestAnimationFrame(loop);
 }
 function startLoop() { if (looping || document.hidden) return; looping = true; last = performance.now(); if (glArena && glArena.resume) glArena.resume(); requestAnimationFrame(loop); }
@@ -195,198 +192,108 @@ async function bootArena() {
     stage.querySelectorAll('.holo-tags').forEach((x) => x.remove());
     glArena = await MyraArena.createArena(cv, stage, { mode: '2d' }); useGL = false;
   }
-  // frame the free band between the HUD and the log; the offset eases in the renderer, so nothing jumps
-  fitFn = () => { if (activeTab !== 'arena') return; const hud = document.querySelector('.hud-row') || $('hud'); const top = hud ? hud.getBoundingClientRect().bottom : 0; const bot = ($('log') ? $('log').getBoundingClientRect().top : innerHeight) || innerHeight;
-    const sh = stage.clientHeight || innerHeight; const mid = (Math.max(0, top) + Math.min(sh, bot)) / 2; if (MyraArena.setOffsetY) MyraArena.setOffsetY(Math.max(0, Math.min(0.3, mid / sh - 0.5))); };
+  // frame the free band between the status block and the shots strip; the renderer eases the offset, so nothing jumps
+  fitFn = () => { const st = $('status'), sh = $('shots'); const top = st ? st.getBoundingClientRect().bottom : 0; const bot = sh ? sh.getBoundingClientRect().top : innerHeight;
+    const hgt = stage.clientHeight || innerHeight; const mid = (Math.max(0, top) + Math.min(hgt, bot)) / 2; if (MyraArena.setOffsetY) MyraArena.setOffsetY(Math.max(0, Math.min(0.3, mid / hgt - 0.5))); };
   fitFn(); setTimeout(() => { fitFn(); glArena && glArena.resize(); }, 600);
   new ResizeObserver(scheduleLayout).observe(stage);
   glArena.resize(); if (F) glArena.sync(F);
   document.body.dataset.renderer = glArena.kind;
   console.info('MYRA arena:', glArena.kind);
 }
-/* ---------------------------------------------------------------- chrome */
-let fillLblEl = null;
-function renderHeader() {
-  if (!F) return;
-  const eq = F.equity;
-  if (shownEq == null) { shownEq = eq; $('eqVal').textContent = usd(eq); }
-  let open = 0, killedN = 0; for (const a of F.A) { if (a.upnl != null) open++; if (a.status === 'killed') killedN++; }
-  setT('kOpen', open); setT('kFills', F.counts.fills); setT('kRej', F.counts.rejects);
-  if (!fillLblEl) { const kf = $('kFills'); fillLblEl = kf && kf.parentElement && kf.parentElement.querySelector('span'); }
-  if (fillLblEl) { const v = (F.v >= 7 || (F.book && F.book.fills_label)) ? 'since pool' : 'fills'; if (fillLblEl._v !== v) { fillLblEl._v = v; fillLblEl.textContent = v; } }
-  setT('kKill', killedN); setT('kAg', F.A.length);
-  setT('goalVal', usd(F.goal, 0));
-  const prog = Math.max(0, (eq - F.start) / (F.goal - F.start));
-  setT('goalPct', `${(prog * 100).toFixed(2)}% of the way`);
-  const gw = Math.min(100, Math.max(0.6, prog * 100)).toFixed(1) + '%'; const gf = $('goalFill'); if (gf._w !== gw) { gf._w = gw; gf.style.width = gw; }
-  const nx = F.next && F.next['1m'] ? Math.max(0, Math.round(F.next['1m'] - Date.now() / 1000)) : null;
-  const coin = (F.coin || (F.pairs[0] && F.pairs[0].s) || 'SOLUSDT').replace('USDT', '');
-  const nAg = (F.A && F.A.length) || (F.scalp && F.scalp.n) || 0;
-  const leaders = (F.leaders || []).map((l) => l.name).filter(Boolean);
-  const fee = (F.scalp && F.scalp.fee_label) ? F.scalp.fee_label : (F.scalp && F.scalp.fee_taker != null ? `fees ${((F.scalp.fee_taker || 0) * 100).toFixed(3)}%/${((F.scalp.fee_maker || 0) * 100).toFixed(3)}%` : 'Kraken US perp fees');
-  const rg = (F.regime && (F.regime.sol || F.regime.name)) || '';
-  const active = (F.regime && F.regime.active) || [];
-  const rgLabel = rg ? String(rg).replace(/_/g, ' ') : '';
-  const act = active.length ? 'own: ' + active.join(', ') : (rg && rg !== 'warmup' ? 'own sitting out' : '');
-  const band = F.regime && F.regime.bandit;
-  const btxt = band && Object.keys(band).length ? ' · bandit on' : '';
-  const upnl = F.upnl || 0;
-  const why = open ? `${open} open · marked live ${sgn(upnl, 3)}` : (rg === 'dead' || rg === 'trend_down' ? `flat · ${rgLabel} market, own bots sitting out` : 'flat · waiting for an entry');
-  { let hb = $('hudB'); if (!hb) { hb = document.createElement('span'); hb.id = 'hudB'; $('hud').appendChild(hb); _el.hudB = hb; }
-    const hc = 'h-b ' + (open ? (upnl >= 0 ? 'up' : 'dn') : ''); if (hb._c !== hc) { hb._c = hc; hb.className = hc; } if (hb._v !== why) { hb._v = why; hb.textContent = why; } }
-  renderSniper();
-  const chip = $('regimeChip');
-  if (chip) {
-    if (chip.hidden !== !rg) chip.hidden = !rg;
-    setC('regimeChip', 'regime ' + (rg || ''));
-    setT('regimeChip', rg ? ('MYRA · ' + rgLabel) : '');
+
+/* ------------------------------------------------------- status + shots */
+const REGIME = { dead: 'market quiet', warmup: 'warming up', range: 'range, scanning', trend_up: 'uptrend', trend_down: 'downtrend · sitting out', vol_expand: 'volatile, scanning' };
+const coinOf = (p) => String(p || '').replace('USDT', '');
+function nowPT() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+  return { dow: { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[p.weekday], m: (+p.hour) * 60 + (+p.minute) };
+}
+// MYRA's NQ sniper trades RTH entries only: 6:30 AM to 12:45 PM PT, Mon to Fri
+function nqLine() {
+  const sn = F && F.sniper; if (!sn || sn.err || sn.last == null) return '';
+  if (sn.pos) return `NQ · in a trade · ${sn.pos > 0 ? 'long' : 'short'} ${sgn((sn.last - sn.entry) * sn.pos * 2)}`;
+  if (sn.pending) return 'NQ · armed';
+  const { dow, m } = nowPT();
+  if (dow >= 1 && dow <= 5 && m >= 390 && m < 765) return 'NQ · watching';
+  const toMon = dow === 6 || dow === 0 || (dow === 5 && m >= 765);
+  return toMon ? 'NQ opens Mon 6:30 AM PT' : 'NQ opens 6:30 AM PT';
+}
+function renderStatus() {
+  if (!F) { setT('stTxt', 'Connecting…'); setC('status', 'status'); return; }
+  const sn = F.sniper && !F.sniper.err ? F.sniper : null; const nqPos = sn ? (sn.pos || 0) : 0;
+  const open = F.A.filter((a) => a.upnl != null);
+  let t, cls = 'status';
+  if (F.breaker) { t = 'Breaker tripped · trading paused'; cls += ' dn'; }
+  else if (open.length || nqPos) {
+    const parts = [];
+    if (open.length) {
+      const seen = new Set(); open.forEach((a) => seen.add(`${a.state === 'short' ? 'short' : 'long'} ${coinOf(a.pair)}`));
+      const up = F.upnl != null ? F.upnl : open.reduce((x, a) => x + (a.upnl || 0), 0);
+      parts.push(`${[...seen].join(', ')} ${sgn(up)}`);
+    }
+    if (nqPos && !open.length) { const pts = (sn.last - sn.entry) * nqPos * 2; parts.push(`${nqPos > 0 ? 'long' : 'short'} NQ ${sgn(pts)}`); }
+    const tot = (open.length ? (F.upnl || 0) : 0) + (nqPos ? (sn.last - sn.entry) * nqPos * 2 : 0);
+    t = 'In a trade: ' + parts.join(' · '); cls += ' trade ' + (tot >= 0 ? 'up' : 'dn');
+  } else {
+    const sig = [...new Set(F.A.filter((a) => a.state === 'signal').map((a) => coinOf(a.pair)))];
+    if (sig.length) { t = 'Lining up a shot: ' + sig.join(', '); cls += ' aim'; }
+    else { const rg = F.regime && (F.regime.sol || F.regime.name); t = 'Watching: ' + (REGIME[rg] || (rg ? String(rg).replace(/_/g, ' ') : 'getting set')); }
   }
+  setT('stTxt', t); setC('status', cls); setT('nqTxt', nqLine());
 }
-let snKey = null;
-function renderSniper() {
-  const el = $('sniper'); const sn = F && F.sniper; if (!el) return;
-  if (!sn || sn.err || sn.last == null) { el.hidden = true; return; }
-  if (el.hidden) el.hidden = false;
-  const st = sn.stats || {}; const pos = sn.pos || 0;
-  const state = pos > 0 ? 'LONG 1' : pos < 0 ? 'SHORT 1' : sn.pending ? 'ARMED' : 'FLAT';
-  const net = st.net || 0; const wr = st.win_rate != null ? Math.round(st.win_rate * 100) + '%' : '—';
-  const stale = sn.age != null && sn.age > 300;
-  if (!el._built) { el._built = 1; el.innerHTML = '<div class="h"><span>NQ SNIPER</span><span class="sn-st"></span></div><div class="px"></div><div class="s"><b class="sn-n"></b> trades · <span class="sn-wr"></span> · <span class="sn-net"></span></div>'; el._q = (c) => el.querySelector(c); el._r = { st: el._q('.sn-st'), px: el._q('.px'), n: el._q('.sn-n'), wr: el._q('.sn-wr'), net: el._q('.sn-net') }; }
-  const cl = 'sniper-card' + (pos || sn.pending ? ' armed' : ''); if (el._c !== cl) { el._c = cl; el.className = cl; }
-  const r = el._r, w = (n, v) => { if (n._v !== v) { n._v = v; n.textContent = v; } };
-  w(r.st, stale ? 'STALE' : state); w(r.px, Number(sn.last).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })); w(r.n, String(sn.n || 0)); w(r.wr, wr); w(r.net, sgn(net));
-  const nc = 'sn-net ' + (net > 0 ? 'up' : net < 0 ? 'dn' : ''); if (r.net._c !== nc) { r.net._c = nc; r.net.className = nc; }
-  const k = `${sn.n}|${pos}|${sn.pending || 0}`;
-  if (snKey !== null && k !== snKey) snipeFx();
-  snKey = k;
+let snPrev = null;
+function nqWatch() { // a real NQ fill / exit fires the visual shot too
+  const sn = F && F.sniper; if (!sn || sn.err) return; const k = { n: sn.n || 0, pos: sn.pos || 0 };
+  if (snPrev && glArena && glArena.fire) {
+    if (k.n > snPrev.n) { const lt = (sn.trades || []).slice(-1)[0]; glArena.fire(lt && lt.pnl > 0 ? 'win' : 'loss'); }
+    else if (k.pos !== 0 && snPrev.pos === 0) glArena.fire('fire');
+  }
+  snPrev = k;
 }
-function snipeFx() {
-  const fx = $('snipe'); if (!fx || !glArena || !glArena.core) return;
-  const p = glArena.core(); fx.style.left = p.x + 'px'; fx.style.top = p.y + 'px';
-  fx.classList.remove('go'); requestAnimationFrame(() => requestAnimationFrame(() => fx.classList.add('go')));
+function nyTs(str) { // sniper trade times are New York wall-clock strings
+  if (!str) return 0; let s2 = String(str).replace(' ', 'T'); if (!/[zZ]|[+-]\d\d:?\d\d$/.test(s2)) { const mo = +s2.slice(5, 7); s2 += (mo >= 4 && mo <= 10) ? '-04:00' : '-05:00'; }
+  const v = Date.parse(s2); return Number.isFinite(v) ? v / 1000 : 0;
 }
-window.__myraSnipeTest = snipeFx;
-window.__myraStats = () => (glArena && glArena.stats ? glArena.stats() : null);
+const ago = (ts) => { if (!ts) return ''; const d = Date.now() / 1000 - ts; return d < 90 ? 'now' : d < 3600 ? Math.round(d / 60) + 'm' : d < 86400 ? Math.round(d / 3600) + 'h' : Math.round(d / 86400) + 'd'; };
+let shotsKey = '';
+function renderShots() {
+  if (!F) return;
+  const m = new Map(dbTrades); (F.trades || []).forEach((t) => m.set(t.id, t));
+  const grp = new Map();
+  for (const t of m.values()) {
+    if (t.pnl == null) continue; const ts = typeof t.ts === 'string' ? Date.parse(t.ts) / 1000 : t.ts;
+    const base = String(t.agent || '').replace(/\d+$/, '').replace(/-T$/, ''); const k = `${Math.round(ts / 10)}|${t.pair}|${t.leader || base}`;
+    const g = grp.get(k) || { ts, pnl: 0, c: coinOf(t.pair) }; g.pnl += t.pnl; g.ts = Math.max(g.ts, ts); grp.set(k, g);
+  }
+  const L = [...grp.values()];
+  const sn = F.sniper && !F.sniper.err ? F.sniper : null; if (sn) for (const t of (sn.trades || [])) L.push({ ts: nyTs(t.exit_t), pnl: t.pnl, c: 'NQ' });
+  L.sort((a, b) => b.ts - a.ts);
+  const top = L.slice(0, 6);
+  const key = top.map((x) => x.c + x.pnl.toFixed(3) + ago(x.ts)).join('|'); if (key === shotsKey) return; shotsKey = key;
+  const el = $('shots');
+  el.innerHTML = '<span class="lbl">LAST SHOTS</span>' + (top.length ? top.map((x) => { const hit = x.pnl > 0.0005; return `<span class="shot ${hit ? 'hit' : 'miss'}"><i></i>${sgn(x.pnl)}<em>${x.c}${x.ts ? ' · ' + ago(x.ts) : ''}</em></span>`; }).join('') : '<span class="none">none yet</span>');
+}
+
+/* ---------------------------------------------------------------- live */
 function liveTick() {
-  const el = $('live');
   const rx = lastRx ? (Date.now() - lastRx) / 1000 : 1e9;
   let age = rx;
   if (F && F.t) age = Math.max(lastRx ? 0 : rx, Date.now() / 1000 - F.t);
   if (!F) age = 1e9;
   setC('live', 'live ' + (age < 8 ? 'on' : age < 40 ? 'stale' : 'off'));
   setT('liveTxt', !F ? 'CONNECTING' : age < 8 ? `LIVE ${Math.max(0, age).toFixed(1)}s` : age < 40 ? `STALE ${age.toFixed(0)}s` : `OFFLINE · last ${new Date(F.t * 1000).toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' })} PT`);
-  if ((ltN++ & 7) === 0) { const st = glArena && glArena.stats ? glArena.stats() : null; el.title = `transport: ${transport} · ${glArena ? glArena.kind : 'no arena'}` + (glArena && glArena.fps ? ` · ${glArena.fps().toFixed(0)} fps` : '') + (st ? ` · q${st.tier}` : ''); }
+  if ((ltN++ & 7) === 0) { const st = glArena && glArena.stats ? glArena.stats() : null; $('live').title = `transport: ${transport} · ${glArena ? glArena.kind : 'no arena'}` + (glArena && glArena.fps ? ` · ${glArena.fps().toFixed(0)} fps` : '') + (st ? ` · q${st.tier}` : ''); }
+  if ((ltN % 60) === 1) { renderStatus(); renderShots(); } // clock-driven bits (NQ session, "5m ago")
   const off = !!F && age >= 40; if (off !== offNow) { offNow = off; document.body.classList.toggle('offline', off); }
 }
 let ltN = 0, offNow = false;
 setInterval(() => { if (!document.hidden) liveTick(); }, 250);
-let tickerKey = '';
-function renderTicker() {
-  if (!F || !F.pairs) return;
-  const key = F.pairs.map((p) => p.s + fmtPx(p.px)).join(); if (key === tickerKey) return; tickerKey = key;
-  $('ticker').innerHTML = F.pairs.map((p) => `<span><b>${p.s.replace('USDT', '')}</b>${fmtPx(p.px)} <i class="${p.ch >= 0 ? 'up' : 'dn'}">${p.ch >= 0 ? '+' : ''}${(p.ch || 0).toFixed(2)}%</i></span>`).join('');
-}
-function evText(e) {
-  if (e.k === 'fill') return e.side === 'BUY' ? [UP, `${e.a} bought ${e.p.replace('USDT', '')} ${usd(e.usd || 0)}${e.leader ? ' · ' + e.leader : ''}`] : [(e.pnl >= 0 ? UP : DN), `${e.a} sold ${e.p.replace('USDT', '')} ${sgn(e.pnl || 0, 3)}${e.leader ? ' · ' + e.leader : ''}`];
-  if (e.k === 'reject') return [DN, `risk rejected ${e.a}: ${e.why}`];
-  if (e.k === 'kill') return [WARN, `risk killed ${e.a}: ${e.why}`];
-  if (e.k === 'signal') return ['#A7B2BF', `${e.a} ${e.sg === 'ENTER' ? 'entry' : 'exit'} signal`];
-  if (e.k === 'breaker') return [DN, 'global breaker tripped'];
-  return null;
-}
-function renderLog() {
-  if (!F || !F.events || !$('log')) return;
-  const ev = F.events.filter((e) => e.k === 'fill' || e.k === 'reject' || e.k === 'kill' || e.k === 'breaker');
-  // identical clones fire together: fold "TightR7-1m-T55..T60 sold" into one line
-  const groups = [];
-  for (const e of ev) {
-    const base = (e.a || '').replace(/\d+$/, '').replace(/-T$/, ''); const g = groups[groups.length - 1];
-    const key = `${e.k}|${base}|${e.side}|${Math.round(e.t)}`;
-    if (g && g.key === key) { g.n++; g.pnl += e.pnl || 0; g.usd += e.usd || 0; } else groups.push({ key, e, base, n: 1, pnl: e.pnl || 0, usd: e.usd || 0 });
-  }
-  const tm = (t) => new Date(t * 1000).toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' });
-  const logHtml = groups.slice(-3).reverse().map((g) => {
-    const e = g.e; const who = (g.n > 1 ? `${g.base} ×${g.n}` : e.a) + (e.leader ? ' · ' + e.leader : '');
-    let col = '#A7B2BF', txt = '';
-    if (e.k === 'fill') { if (e.pnl == null) { col = UP; txt = `${who} opened ${e.p.replace('USDT', '')} ${usd(g.usd)}`; } else { col = g.pnl >= 0 ? UP : DN; txt = `${who} closed ${e.p.replace('USDT', '')} ${sgn(g.pnl, 3)}`; } }
-    else if (e.k === 'reject') { col = DN; txt = `blocked ${who}: ${e.why}`; } else if (e.k === 'kill') { col = WARN; txt = `killed ${who}`; } else { col = DN; txt = 'global breaker tripped'; }
-    return `<div style="color:${col}"><span class="t">${tm(e.t)}</span> ${txt}</div>`; }).join('');
-  if (logHtml !== logLast) { logLast = logHtml; $('log').innerHTML = logHtml; }
-}
-let logLast = '';
-
-let activeTab = 'arena', agentFilter = 'all';
-document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
-  activeTab = b.dataset.t; document.body.dataset.tab = activeTab; document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
-  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.id === 'tab-' + activeTab));
-  if (glArena) glArena.setVisible(activeTab === 'arena');
-  if (activeTab === 'arena') { scheduleLayout(); startLoop(); } else if (F) renderTab(true);
-  if (window.scrollY) window.scrollTo(0, 0);
-}));
-const CHIPS = [['all', 'All'], ['long', 'In position'], ['killed', 'Killed'],
-  ['copy', 'Copy'], ['reversion', 'Reclaim'], ['scalp', 'Depth'], ['trend', 'Tight'],
-  ['1m', '1m']];
-$('chips').innerHTML = CHIPS.map(([k, l]) => `<button data-f="${k}" class="${k === 'all' ? 'on' : ''}">${l}</button>`).join('');
-$('chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; agentFilter = b.dataset.f;
-  $('chips').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); renderTab(true); });
-let tabAt = 0;
-function renderTab(force) {
-  const n = performance.now(); if (!force && n - tabAt < 1500) return; tabAt = n; // lists rebuild at most every 1.5s unless the user just acted
-  if (activeTab === 'agents') renderAgents(); else if (activeTab === 'trades') renderTrades(); else if (activeTab === 'risk') renderRisk();
-}
-function setHtml(id, html) { const e = $(id); if (e._h !== html) { e._h = html; e.innerHTML = html; } }
-function renderAgents() {
-  const f = agentFilter; let L = F.A.filter((a) => f === 'all' || a.role === f || a.family === f || a.tf === f || a.leader === f || (f === 'long' && a.upnl != null) || (f === 'killed' && a.status === 'killed') || (f === 'copy' && (a.family === 'copy' || a.role === 'copy' || a.leader)));
-  const rank = (a) => (a.upnl != null ? 0 : a.state === 'signal' ? 1 : a.status === 'killed' ? 3 : 2);
-  L.sort((a, b) => rank(a) - rank(b) || (b.pnl + (b.upnl || 0)) - (a.pnl + (a.upnl || 0)));
-  setHtml('agentList', L.map((a) => { const col = FAM[a.family]; const pn = a.pnl + (a.upnl || 0); const st = a.status === 'killed' ? 'killed' : a.state; const who = a.leader ? ` · ${a.leader}` : '';
-    return `<div class="row ${a.status === 'killed' ? 'killed' : ''}"><div class="dot" style="background:${col};box-shadow:0 0 8px ${col}"></div>
-    <div class="nm"><b>${a.id}${who}</b><small>${a.strat} · ${a.pair.replace('USDT', '')} · ${a.tf}${a.note ? ' · ' + a.note : ''}</small></div>
-    <div class="r"><span class="pill ${st}">${st}</span><div class="pn ${pn > 0 ? 'up' : pn < 0 ? 'dn' : ''}">${a.trades || a.upnl != null ? sgn(pn, 3) : '—'}</div></div></div>`; }).join('') || '<div class="empty">No agents match this filter.</div>');
-}
-function renderTrades() {
-  const m = new Map(dbTrades); (F.trades || []).forEach((t) => m.set(t.id, t));
-  const L = [...m.values()].map((t) => ({ ...t, ts: typeof t.ts === 'string' ? Date.parse(t.ts) / 1000 : t.ts })).sort((a, b) => b.ts - a.ts).slice(0, 150);
-  setHtml('tradeList', L.length ? L.map((t) => `<div class="row"><div class="side ${t.side}">${t.side}</div>
-    <div class="nm"><b>${t.pair.replace('USDT', '')} · ${fmtPx(t.price)}</b><small>${t.leader ? t.leader + ' · ' : ''}${t.agent} · ${t.reason || ''}</small></div>
-    <div class="r pn ${t.pnl > 0 ? 'up' : t.pnl < 0 ? 'dn' : ''}">${t.pnl == null ? usd(t.qty * t.price) : sgn(t.pnl, 3)}<small style="display:block;color:var(--muted)">${tPT(t.ts)}</small></div></div>`).join('')
-    : '<div class="empty">No paper fills yet today.</div>');
-}
-function gauge(lbl, v, max, txt, col) { const p = Math.min(100, max ? v / max * 100 : 0);
-  return `<div class="gauge"><div class="gl"><span>${lbl}</span><span>${txt}</span></div><div class="gt"><div class="gf" style="width:${p}%;background:${col || (p > 85 ? DN : p > 60 ? WARN : '#C45C4A')}"></div></div></div>`; }
-function renderRisk() {
-  const r = F.risk, eq = F.equity, open = F.A.filter((a) => a.upnl != null), dd = 1 - eq / F.peak;
-  const rej = {}; F.events.filter((e) => e.k === 'reject').forEach((e) => (rej[e.why] = (rej[e.why] || 0) + 1));
-  const killed = F.A.filter((a) => a.status === 'killed');
-  const perPair = {}; open.forEach((a) => (perPair[a.pair] = (perPair[a.pair] || 0) + 1));
-  const rg = (F.regime && F.regime.sol) || '—';
-  const active = ((F.regime && F.regime.active) || []).join(', ') || 'own sitting out';
-  setHtml('riskView', `
-  <div class="card"><h3>MYRA risk manager</h3>
-    ${gauge('Gross exposure', F.exposure, eq * r.max_gross_pct, `${usd(F.exposure)} / ${usd(eq * r.max_gross_pct)}`)}
-    ${gauge('Open positions', open.length, r.max_open, `${open.length} / ${r.max_open}`)}
-    ${gauge('Drawdown from peak', dd, r.global_dd, `${(dd * 100).toFixed(2)}% / ${(r.global_dd * 100).toFixed(0)}%`)}
-    <div class="kv"><span>Global breaker</span><b class="${F.breaker ? 'dn' : 'up'}">${F.breaker ? 'TRIPPED · no new entries' : 'armed'}</b></div>
-    <div class="kv"><span>Cash</span><b>${usd(F.cash)}</b></div>
-    <div class="kv"><span>Regime</span><b>${String(rg).replace(/_/g, ' ')} · ${active}</b></div></div>
-  <div class="card"><h3>Open positions by market</h3>${Object.keys(perPair).length ? Object.entries(perPair).sort((a, b) => b[1] - a[1]).map(([p, n]) => `<div class="kv"><span>${p.replace('USDT', '')}</span><b>${n} open</b></div>`).join('') : '<div class="empty">Flat: no open positions.</div>'}</div>
-  <div class="card"><h3>Recent rejections</h3>${Object.keys(rej).length ? Object.entries(rej).sort((a, b) => b[1] - a[1]).map(([w, n]) => `<div class="kv"><span>${w}</span><b>${n}</b></div>`).join('') : '<div class="empty">None in the recent window.</div>'}</div>
-  <div class="card"><h3>Bench · killed agents (${killed.length})</h3>${killed.length ? killed.map((a) => `<div class="kv"><span>${a.id}</span><b class="dn">${a.note || 'killed'}</b></div>`).join('') : '<div class="empty">No agent has been killed yet.</div>'}</div>
-  <div class="card"><h3>Rules</h3>
-    <div class="kv"><span>Markets</span><b>SOL + BTC paper perps</b></div>
-    <div class="kv"><span>Leverage</span><b>own ${((F.scalp && F.scalp.leverage) || 3)}x pooled · copy cap ${((F.scalp && F.scalp.leverage_cap) || 3)}x</b></div>
-    <div class="kv"><span>Venue</span><b>${(F.scalp && F.scalp.venue) === "kraken_us_perps" ? "Kraken Derivatives US (Bitnomial perps, paper)" : ((F.scalp && F.scalp.venue) || "paper")}</b></div>
-    <div class="kv"><span>Fees</span><b>${(F.scalp && F.scalp.fee_label) || "Kraken US perps $0.0113/contract/side"}</b></div>
-    <div class="kv"><span>Copy sleeve</span><b>50% of equity, 5 verified Hyperliquid leaders (signals only), new SOL/BTC fills, Kraken US prices/costs, no inherit</b></div>
-    <div class="kv"><span>Own sleeve</span><b>regime-gated 1m union + Thompson on closed tickets (sit out dead / downtrend)</b></div>
-    <div class="kv"><span>New-entry TP/SL</span><b>reclaim 0.40/0.80 · depth 0.50/1.00 · tight 0.30/0.70</b></div>
-    <div class="kv"><span>Gross cap</span><b>${(r.max_gross_pct * 100).toFixed(0)}% of equity</b></div>
-    <div class="kv"><span>Max open</span><b>${r.max_open}</b></div>
-    <div class="kv"><span>Kill an agent at</span><b>${r.kill_losses} losses in a row or -${usd(r.kill_loss_usd)}</b></div>
-    <div class="kv"><span>Global breaker</span><b>-${(r.global_dd * 100).toFixed(0)}% from peak</b></div></div>`);
-}
-setInterval(() => { if (F && activeTab !== 'arena' && !document.hidden) renderTab(); }, 2000);
 window.addEventListener('resize', scheduleLayout); window.addEventListener('orientationchange', () => setTimeout(scheduleLayout, 250));
+window.__myraFire = (k = 'win', i) => glArena && glArena.fire && glArena.fire(k, i);
+window.__myraSnipeTest = () => window.__myraFire('fire', 0);
+window.__myraFeed = (f) => { window.__myraHold = true; processFrame(f); }; // visual test hook, client-side only
+window.__myraStats = () => (glArena && glArena.stats ? glArena.stats() : null);
 
 document.body.dataset.tab = 'arena';
 bootArena().then(() => { startLoop(); connect(); });

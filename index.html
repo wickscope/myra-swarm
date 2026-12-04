@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MYRA">
-<title>MYRA · Swarm Control</title>
+<title>MYRA · Sniper</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="img/icon-192.png"><link rel="apple-touch-icon" href="img/icon-192.png">
 <link rel="stylesheet" href="fonts.css">
@@ -16,73 +16,32 @@
 <body>
 <div class="arena-stage" id="arenaStage">
   <canvas id="arena"></canvas>
-  <div class="snipe" id="snipe" aria-hidden="true"><svg viewBox="-50 -50 100 100"><path d="M0-46V-16M0 16V46M-46 0H-16M16 0H46"/><path d="M-30-30h9M-30-30v9M30-30h-9M30-30v9M-30 30h9M-30 30v-9M30 30h-9M30 30v-9"/><circle r="1.6"/></svg></div>
   <div class="fx-scan" aria-hidden="true"></div><div class="fx-vig" aria-hidden="true"></div>
 </div>
 <div id="app">
   <header class="top">
     <div class="brand">
       <img src="img/myra-256.png" alt="">
-      <div><b>MYRA<i>//</i>SWARM</b><small>paper · SOL + BTC · kraken us perps</small></div>
+      <div><b>MYRA<i>//</i>SNIPER</b><small>paper trading</small></div>
     </div>
-    <div class="status">
+    <div class="status-pills">
       <span class="paper">PAPER</span>
-      <span id="regimeChip" class="regime" hidden></span>
       <span id="live" class="live off"><i></i><em id="liveTxt">connecting</em></span>
     </div>
   </header>
 
-  <section class="hero" id="hero">
+  <section class="eqrow">
     <div class="hero-eq">
-      <label><span class="br">[</span> PAPER EQUITY · MARKED 1s <span class="br">]</span></label>
       <div class="eq-val" id="eqVal">—</div>
       <div class="eq-chg" id="eqChg">&nbsp;</div>
     </div>
-    <div class="hero-side">
-      <canvas id="eqSpark" width="280" height="72" aria-hidden="true"></canvas>
-      <div class="goal-line"><span>GOAL <b id="goalVal">$2,000</b></span><span id="goalPct"></span></div>
-      <div class="track" aria-hidden="true"><div class="fill" id="goalFill"></div></div>
-    </div>
+    <canvas id="eqSpark" width="280" height="72" aria-hidden="true"></canvas>
   </section>
 
-  <div class="kpis">
-    <div><b id="kOpen">0</b><span>open</span></div>
-    <div><b id="kFills">0</b><span>fills</span></div>
-    <div><b id="kRej">0</b><span>blocked</span></div>
-    <div><b id="kKill">0</b><span>killed</span></div>
-    <div><b id="kAg">0</b><span>bots</span></div>
-  </div>
-  <div class="ticker"><div class="tk" id="ticker"></div></div>
+  <div class="status" id="status"><span id="stTxt">Connecting…</span><small id="nqTxt"></small></div>
 
-  <main>
-    <section class="tab on" id="tab-arena">
-      <div class="hud-row"><div class="arena-hud" id="hud"></div><div class="sniper-card" id="sniper" hidden></div></div>
-      <div class="arena-spacer"></div>
-      <div class="log" id="log"></div>
-    </section>
-
-    <section class="tab" id="tab-agents">
-      <div class="chips" id="chips"></div>
-      <div class="list" id="agentList"></div>
-    </section>
-
-    <section class="tab" id="tab-trades">
-      <div class="list" id="tradeList"></div>
-    </section>
-
-    <section class="tab" id="tab-risk">
-      <div id="riskView"></div>
-    </section>
-  </main>
-
-  <footer class="foot">Paper trading only. No exchange keys, no real orders. Kraken US perps (Bitnomial) $0.0113 per contract per side plus real spread. Own sleeve 3x pooled books, copy cap 3x. Prices: public market data. MYRA character © No-Think Technologies.</footer>
-
-  <nav class="tabs">
-    <button data-t="arena" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg>Arena</button>
-    <button data-t="agents"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>Agents</button>
-    <button data-t="trades"><svg viewBox="0 0 24 24"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>Trades</button>
-    <button data-t="risk"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6z"/></svg>Risk</button>
-  </nav>
+  <div class="arena-spacer"></div>
+  <div class="shots" id="shots"><span class="lbl">LAST SHOTS</span><span class="none">none yet</span></div>
 </div>
 <script src="config.js"></script>
 <script src="vendor/supabase-2.120.0.js"></script>
