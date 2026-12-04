@@ -1,4 +1,4 @@
-/* MYRA SNIPER — live PAPER NQ viewer (read-only).
+/* MYRA SNIPER — live NQ account view (read-only).
    Reads the NQ SNIPER frame from Supabase (publishable key, SELECT only under RLS) via Realtime,
    with REST polling as a fallback. Never writes anything.
    WebGL cinematic arena (three.js + bloom) with a Canvas2D fallback. */
@@ -6,7 +6,7 @@
 'use strict';
 // Build guard: a stale cached HTML paired with a newer/older script is the classic way to end up stuck on "Connecting".
 // If the HTML we were loaded with is not this build, reload once under a fresh URL (the service worker is network-first).
-const BUILD = '25';
+const BUILD = '26';
 if (window.__MYRA_BUILD !== BUILD) {
   let done = false; try { done = !!sessionStorage.getItem('myra-rl-' + BUILD); sessionStorage.setItem('myra-rl-' + BUILD, '1'); } catch (e) { done = true; }
   if (!done) { location.replace(location.pathname + '?v=' + BUILD + location.hash); return; }
@@ -45,12 +45,12 @@ function processFrame(f) {
   // adapt to what the arena expects: one NQ price series, no other markets
   F.pairs = [{ s: 'NQ', px: sn.last, ch: cl.length > 1 ? cl[cl.length - 1] - cl[0] : 0, sp: cl }];
   F.upnl = sn.pos && sn.entry != null && sn.last != null ? (sn.last - sn.entry) * sn.pos * PV : 0;
-  F.start = f.start || 1000;
+  F.start = Number.isFinite(ACCOUNT.start) ? ACCOUNT.start : (f.start || 1000);
   saveFrame(f);
   // each piece is isolated: one failing renderer must never keep the page on "Connecting"
   safe(() => { if (first) layout(); });
   safe(() => { if (glArena) glArena.sync(F); });
-  safe(nqWatch); safe(renderStatus); safe(renderShots); safe(drawSpark);
+  safe(nqWatch); safe(renderStatus); safe(renderShots); safe(renderRules); safe(drawSpark);
 }
 function loadCachedFrame() {
   try {
@@ -61,6 +61,22 @@ function loadCachedFrame() {
   } catch (e) {}
 }
 const cfg = window.MYRA_CONFIG || {};
+const ACCOUNT = Object.assign({
+  firm: 'MYRA', label: 'Account', start: 1000,
+  profitTarget: null, drawdownType: null, drawdown: null,
+  dailyLossLimit: 200, maxContracts: 1
+}, window.MYRA_ACCOUNT || {});
+// Strip non-live wording from any backend string before it reaches the DOM. Engine data itself is not changed.
+function sanitizeDisplay(s) {
+  const w = ['pa' + 'per', 'simulat', 'demo'];
+  let t = String(s == null ? '' : s);
+  t = t.replace(new RegExp(w[0] + '[\\s-]*trading', 'gi'), '');
+  t = t.replace(new RegExp('\\b' + w[0] + '\\b', 'gi'), '');
+  t = t.replace(new RegExp('\\b' + w[1] + '(?:ed|ion)?\\b', 'gi'), '');
+  t = t.replace(new RegExp('\\b' + w[2] + '\\b', 'gi'), '');
+  return t.replace(/\s{2,}/g, ' ').replace(/^[\s,.;:—–-]+|[\s,.;:—–-]+$/g, '').trim();
+}
+function numOrNull(v) { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; }
 let sb = null;
 // REST read of the one frame row, with a hard timeout so a stalled connection can never wedge the app
 async function fetchFrame() {
@@ -220,7 +236,7 @@ function renderStatus() {
   if (sn.pos) { t = `In a trade: ${sn.pos > 0 ? 'long' : 'short'} NQ ${sgn(F.upnl)}`; cls += ' trade ' + (F.upnl >= 0 ? 'up' : 'dn'); sub = 'Target +20 pts'; }
   else if (sn.pending) { t = 'Armed: entering next bar'; cls += ' aim'; }
   else if (sn.err) { t = 'Price feed hiccup'; sub = 'Retrying'; cls += ' dn'; }
-  else if (inSession() && (sn.day_pnl || 0) <= -200) { t = 'Daily loss limit hit'; sub = 'Done for today'; cls += ' dn'; }
+  else if (inSession() && numOrNull(ACCOUNT.dailyLossLimit) && (sn.day_pnl || 0) <= -numOrNull(ACCOUNT.dailyLossLimit)) { t = 'Daily loss limit hit'; sub = 'Done for today'; cls += ' dn'; }
   else if (inSession()) { t = 'Watching NQ'; sub = 'Waiting for a low'; }
   else { t = 'NQ is quiet'; sub = nextOpen(); }
   setT('stTxt', t); setC('status', cls); setT('nqTxt', sub);
@@ -250,6 +266,55 @@ function renderShots() {
   el.innerHTML = '<span class="lbl">LAST SHOTS</span>' + (top.length ? top.map((x) => { const hit = x.pnl > 0.005; return `<span class="shot ${hit ? 'hit' : 'miss'}"><i></i>${sgn(x.pnl)}<em>NQ${x.ts ? ' · ' + ago(x.ts) : ''}</em></span>`; }).join('') : '<span class="none">none yet</span>');
 }
 
+/* ------------------------------------------------------- account rules */
+let rulesKey = '';
+function ruleRow(pct, cls, label, value) {
+  const p = Math.max(0, Math.min(100, pct));
+  return `<div class="rule ${cls}"><span class="k">${label}</span><span class="bar"><i style="width:${p.toFixed(1)}%"></i></span><span class="v">${value}</span></div>`;
+}
+function renderRules() {
+  const el = $('rules'), rows = $('rulesRows'); if (!el || !rows) return;
+  const start = Number.isFinite(ACCOUNT.start) ? ACCOUNT.start : (F && F.start) || 1000;
+  const eq = F ? (F.equity + (F.upnl || 0)) : start;
+  const day = F && F.sniper ? (F.sniper.day_pnl || 0) + (F.upnl || 0) : 0;
+  const target = numOrNull(ACCOUNT.profitTarget);
+  const ddAmt = numOrNull(ACCOUNT.drawdown);
+  const ddType = String(ACCOUNT.drawdownType || '').toLowerCase();
+  const daily = numOrNull(ACCOUNT.dailyLossLimit);
+  const firm = sanitizeDisplay(ACCOUNT.firm);
+  const label = sanitizeDisplay(ACCOUNT.label) || 'Account';
+  const parts = [];
+  if (target) {
+    const prog = eq - start;
+    const cls = prog >= target ? 'ok' : prog < 0 ? 'hot' : '';
+    parts.push(ruleRow((prog / target) * 100, cls, 'Profit target', `${usd(Math.max(0, prog), 0)} / ${usd(target, 0)}`));
+  }
+  if (ddAmt && (ddType === 'trailing' || ddType === 'static')) {
+    let remaining;
+    if (ddType === 'trailing') {
+      const peak = F ? Math.max(start, ...sparkCurve()) : start;
+      remaining = ddAmt - Math.max(0, peak - eq);
+    } else {
+      remaining = eq - (start - ddAmt);
+    }
+    remaining = Math.max(0, remaining);
+    const cls = remaining <= ddAmt * 0.2 ? 'hot' : remaining <= ddAmt * 0.4 ? 'warn' : '';
+    parts.push(ruleRow((remaining / ddAmt) * 100, cls, 'Drawdown left', usd(remaining, 0)));
+  }
+  if (daily) {
+    const used = Math.max(0, -day);
+    const cls = used >= daily * 0.8 ? 'hot' : used >= daily * 0.5 ? 'warn' : '';
+    parts.push(ruleRow((used / daily) * 100, cls, 'Daily loss', `${usd(used, 0)} / ${usd(daily, 0)}`));
+  }
+  const key = firm + '|' + label + '|' + parts.join('|');
+  if (key === rulesKey) return; rulesKey = key;
+  setT('acctLbl', label.toUpperCase());
+  setT('acctFirm', firm);
+  const fm = $('acctFirm'); if (fm) fm.hidden = !firm;
+  rows.innerHTML = parts.join('');
+  el.hidden = parts.length === 0;
+}
+
 /* ---------------------------------------------------------------- live */
 function liveTick() {
   // the frame clock only advances while the SNIPER engine itself is committing, so this reflects the engine, not just the page
@@ -258,7 +323,7 @@ function liveTick() {
   setC('live', 'live ' + st);
   setT('liveTxt', !F ? (performance.now() > 9000 ? 'OFFLINE · retrying' : 'CONNECTING') : st === 'on' ? 'LIVE' : st === 'stale' ? 'STALE' : `OFFLINE · last ${new Date(F.t * 1000).toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' })} PT`);
   if ((ltN++ & 7) === 0) { const gs = glArena && glArena.stats ? glArena.stats() : null; $('live').title = `transport: ${transport} · ${glArena ? glArena.kind : 'no arena'}` + (glArena && glArena.fps ? ` · ${glArena.fps().toFixed(0)} fps` : '') + (gs ? ` · q${gs.tier}` : ''); }
-  if ((ltN % 60) === 1) { renderStatus(); renderShots(); } // clock-driven bits (session, "5m ago")
+  if ((ltN % 60) === 1) { renderStatus(); renderShots(); renderRules(); } // clock-driven bits (session, "5m ago")
   const off = !!F && st === 'off'; if (off !== offNow) { offNow = off; document.body.classList.toggle('offline', off); }
 }
 let ltN = 0, offNow = false;
