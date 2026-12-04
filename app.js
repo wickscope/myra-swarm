@@ -108,7 +108,7 @@ function tickEquity(dt) {
   el.className = 'eq-val' + (eqFlash > 0.12 ? (eqFlashDir >= 0 ? ' tick-up' : ' tick-dn') : '');
   const ch = shownEq / F.start - 1;
   const chEl = $('eqChg');
-  chEl.textContent = `${ch >= 0 ? '+' : ''}${(ch * 100).toFixed(2)}% · ${sgn(shownEq - F.start)} today`;
+  chEl.textContent = `${sgn(shownEq - F.start)}  ${ch >= 0 ? '+' : ''}${(ch * 100).toFixed(2)}%`;
   chEl.className = 'eq-chg ' + (ch > 0 ? 'up' : ch < 0 ? 'dn' : '');
 }
 function drawSpark() {
@@ -159,62 +159,26 @@ function loop(now) {
 }
 async function bootArena() {
   const stage = $('arenaStage');
-  const okGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
-  const want2d = /[?&]2d\b/.test(location.search);
-  if (!window.MyraArena) { console.warn('arena bundle missing'); return; }
-  if (okGL && !want2d) {
-    try { glArena = await MyraArena.createArena(cv, stage); useGL = true; }
-    catch (e) { console.warn('MYRA arena: WebGL failed, Canvas2D fallback', e); glArena = null; }
-  }
-  if (!glArena) {
-    // a canvas that already handed out a WebGL context can't give a 2D one: swap in a fresh canvas
-    const n = document.createElement('canvas'); n.id = 'arena'; cv.parentNode.replaceChild(n, cv); cv = n;
-    stage.querySelectorAll('.holo-tags').forEach((x) => x.remove());
-    glArena = await MyraArena.createArena(cv, stage, { mode: '2d' }); useGL = false;
-  }
-  const fit = () => { const hud = $('hud'); const top = hud ? hud.getBoundingClientRect().bottom : 0; const bot = ($('log') ? $('log').getBoundingClientRect().top : innerHeight) || innerHeight;
-    const mid = (Math.max(0, top) + Math.min(innerHeight, bot)) / 2; if (MyraArena.setOffsetY) MyraArena.setOffsetY(Math.max(0, Math.min(0.3, mid / innerHeight - 0.5))); };
-  fit(); setTimeout(() => { fit(); glArena && glArena.resize(); }, 600);
-  new ResizeObserver(() => { fit(); glArena && glArena.resize(); }).observe(stage);
+  if (!window.MyraArena) { console.warn('scope bundle missing'); return; }
+  glArena = await MyraArena.createArena(cv, stage);
+  const fit = () => { const top = $('hero') ? $('hero').getBoundingClientRect().bottom : 0; const st = document.querySelector('.stats'); const bot = st ? st.getBoundingClientRect().top : innerHeight;
+    const mid = (Math.max(0, top) + Math.min(innerHeight, bot || innerHeight)) / 2; if (MyraArena.setOffsetY) MyraArena.setOffsetY(Math.max(-0.1, Math.min(0.25, mid / innerHeight - 0.5))); };
+  fit(); setTimeout(() => { fit(); glArena.resize(); }, 500);
+  new ResizeObserver(() => { fit(); glArena.resize(); }).observe(stage);
   glArena.resize(); if (F) glArena.sync(F);
   document.body.dataset.renderer = glArena.kind;
-  console.info('MYRA arena:', glArena.kind);
 }
 /* ---------------------------------------------------------------- chrome */
 function renderHeader() {
   if (!F) return;
   const eq = F.equity;
   if (shownEq == null) { shownEq = eq; $('eqVal').textContent = usd(eq); }
-  const open = F.A.filter((a) => a.upnl != null).length;
-  $('kOpen').textContent = open; $('kFills').textContent = F.counts.fills; $('kRej').textContent = F.counts.rejects;
-  $('kKill').textContent = F.A.filter((a) => a.status === 'killed').length; $('kAg').textContent = F.A.length;
-  $('goalVal').textContent = usd(F.goal, 0);
+  let trades = 0, wins = 0, open = 0;
+  for (const a of F.A) { trades += a.trades || 0; wins += a.wins || 0; if (a.upnl != null) open++; }
+  $('kOpen').textContent = open; $('kTrades').textContent = trades;
+  $('kWin').textContent = trades ? Math.round(wins / trades * 100) + '%' : '—';
   const prog = Math.max(0, (eq - F.start) / (F.goal - F.start));
-  $('goalPct').textContent = `${(prog * 100).toFixed(2)}% of the way`;
-  $('goalFill').style.width = Math.min(100, Math.max(0.6, prog * 100)) + '%';
-  const nx = F.next && F.next['1m'] ? Math.max(0, Math.round(F.next['1m'] - Date.now() / 1000)) : null;
-  const coin = (F.coin || (F.pairs[0] && F.pairs[0].s) || 'SOLUSDT').replace('USDT', '');
-  const nAg = (F.A && F.A.length) || (F.scalp && F.scalp.n) || 0;
-  const leaders = (F.leaders || []).map((l) => l.name).filter(Boolean);
-  const fee = (F.scalp && F.scalp.fee_label) ? F.scalp.fee_label : (F.scalp && F.scalp.fee_taker != null ? `fees ${((F.scalp.fee_taker || 0) * 100).toFixed(3)}%/${((F.scalp.fee_maker || 0) * 100).toFixed(3)}%` : 'Kraken US perp fees');
-  const rg = (F.regime && (F.regime.sol || F.regime.name)) || '';
-  const active = (F.regime && F.regime.active) || [];
-  const rgLabel = rg ? String(rg).replace(/_/g, ' ') : '';
-  const act = active.length ? 'own: ' + active.join(', ') : (rg && rg !== 'warmup' ? 'own sitting out' : '');
-  const band = F.regime && F.regime.bandit;
-  const btxt = band && Object.keys(band).length ? ' · bandit on' : '';
-  const upnl = F.upnl || 0;
-  const why = open ? `${open} open · marked live ${sgn(upnl, 3)}` : (rg === 'dead' || rg === 'trend_down' ? `flat · regime ${rgLabel}: own bots sitting out, copy waits for a leader's next SOL/BTC fill` : 'flat · waiting for an entry signal');
-  $('hud').innerHTML =
-    `<span class="h-a">${nAg} BOTS · ${leaders.length} LEADERS${nx != null ? ' · NEXT 1M ' + nx + 'S' : ''}</span>` +
-    `<span class="h-b ${open ? (upnl >= 0 ? 'up' : 'dn') : ''}">${why}</span>`;
-  const fl = $('feeLine'); if (fl) fl.textContent = `${fee} · own 1x · copy cap ${((F.scalp && F.scalp.leverage_cap) || 3)}x · ${btxt ? 'bandit on' : 'bandit idle'}`;
-  const chip = $('regimeChip');
-  if (chip) {
-    chip.hidden = !rg;
-    chip.className = 'regime ' + (rg || '');
-    chip.textContent = rg ? ('MYRA · ' + rgLabel) : '';
-  }
+  $('goalFill').style.width = Math.min(100, Math.max(0.4, prog * 100)) + '%';
 }
 function liveTick() {
   const el = $('live');
@@ -223,14 +187,14 @@ function liveTick() {
   if (F && F.t) age = Math.max(lastRx ? 0 : rx, Date.now() / 1000 - F.t);
   if (!F) age = 1e9;
   el.className = 'live ' + (age < 8 ? 'on' : age < 40 ? 'stale' : 'off');
-  $('liveTxt').textContent = !F ? 'CONNECTING' : age < 8 ? `LIVE ${Math.max(0, age).toFixed(1)}s` : age < 40 ? `STALE ${age.toFixed(0)}s` : `OFFLINE · last ${new Date(F.t * 1000).toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' })} PT`;
+  $('liveTxt').textContent = !F ? '…' : age < 8 ? 'LIVE' : age < 40 ? `STALE ${age.toFixed(0)}s` : `OFFLINE · last ${new Date(F.t * 1000).toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' })} PT`;
   el.title = `transport: ${transport} · ${glArena ? glArena.kind : 'no arena'}` + (glArena && glArena.fps ? ` · ${glArena.fps().toFixed(0)} fps` : '');
   document.body.classList.toggle('offline', !!F && age >= 40);
 }
 setInterval(liveTick, 250);
 let tickerKey = '';
 function renderTicker() {
-  if (!F || !F.pairs) return;
+  if (!F || !F.pairs || !$('ticker')) return;
   const key = F.pairs.map((p) => p.s + fmtPx(p.px)).join(); if (key === tickerKey) return; tickerKey = key;
   $('ticker').innerHTML = F.pairs.map((p) => `<span><b>${p.s.replace('USDT', '')}</b>${fmtPx(p.px)} <i class="${p.ch >= 0 ? 'up' : 'dn'}">${p.ch >= 0 ? '+' : ''}${(p.ch || 0).toFixed(2)}%</i></span>`).join('');
 }
@@ -243,7 +207,7 @@ function evText(e) {
   return null;
 }
 function renderLog() {
-  if (!F || !F.events) return;
+  if (!F || !F.events || !$('log')) return;
   const ev = F.events.filter((e) => e.k !== 'scan' && e.k !== 'order').slice(-4).reverse();
   $('log').innerHTML = ev.map((e) => { const t = evText(e); return t ? `<div style="color:${t[0]}">${t[1]}</div>` : ''; }).join('');
 }

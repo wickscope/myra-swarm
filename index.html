@@ -3,62 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#05060A">
+<meta name="theme-color" content="#050506">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="MYRA">
-<title>MYRA · Swarm Control</title>
+<meta name="apple-mobile-web-app-title" content="MYRA Sniper">
+<title>MYRA Sniper</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="img/icon-192.png"><link rel="apple-touch-icon" href="img/icon-192.png">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="arena-stage" id="arenaStage">
-  <canvas id="arena"></canvas>
-  <div class="fx-scan" aria-hidden="true"></div><div class="fx-vig" aria-hidden="true"></div>
-</div>
+<div class="arena-stage" id="arenaStage"><canvas id="arena"></canvas></div>
 <div id="app">
   <header class="top">
-    <div class="brand">
-      <img src="img/myra-256.png" alt="">
-      <div><b>MYRA<i>//</i>SWARM</b><small>paper · SOL + BTC · kraken us perps</small></div>
-    </div>
-    <div class="status">
-      <span class="paper">PAPER</span>
-      <span id="regimeChip" class="regime" hidden></span>
-      <span id="live" class="live off"><i></i><em id="liveTxt">connecting</em></span>
-    </div>
+    <div class="brand"><img src="img/myra-256.png" alt=""><b>MYRA <span>SNIPER</span></b></div>
+    <div class="status"><span class="paper">PAPER</span><span id="live" class="live off"><i></i><em id="liveTxt">…</em></span></div>
   </header>
 
   <section class="hero" id="hero">
-    <div class="hero-eq">
-      <label><span class="br">[</span> PAPER EQUITY · MARKED 1s <span class="br">]</span></label>
-      <div class="eq-val" id="eqVal">—</div>
-      <div class="eq-chg" id="eqChg">&nbsp;</div>
-    </div>
-    <div class="hero-side">
-      <canvas id="eqSpark" width="280" height="72" aria-hidden="true"></canvas>
-      <div class="goal-line"><span>GOAL <b id="goalVal">$2,000</b></span><span id="goalPct"></span></div>
-      <div class="track" aria-hidden="true"><div class="fill" id="goalFill"></div></div>
-    </div>
+    <div class="eq-val" id="eqVal">—</div>
+    <div class="eq-chg" id="eqChg">&nbsp;</div>
+    <div class="track" aria-hidden="true"><div class="fill" id="goalFill"></div></div>
   </section>
-
-  <div class="kpis">
-    <div><b id="kOpen">0</b><span>open</span></div>
-    <div><b id="kFills">0</b><span>fills</span></div>
-    <div><b id="kRej">0</b><span>blocked</span></div>
-    <div><b id="kKill">0</b><span>killed</span></div>
-    <div><b id="kAg">0</b><span>bots</span></div>
-  </div>
-  <div class="ticker"><div class="tk" id="ticker"></div></div>
 
   <main>
     <section class="tab on" id="tab-arena">
-      <div class="arena-hud" id="hud"></div>
       <div class="arena-spacer"></div>
-      <div class="log" id="log"></div>
-      <div class="fee-line" id="feeLine"></div>
+      <div class="stats">
+        <div><b id="kOpen">0</b><span>open</span></div>
+        <div><b id="kWin">—</b><span>win rate</span></div>
+        <div><b id="kTrades">0</b><span>trades</span></div>
+      </div>
     </section>
 
     <section class="tab" id="tab-agents">
@@ -78,7 +54,7 @@
   <footer class="foot">Paper trading only. No exchange keys, no real orders. Kraken US perps (Bitnomial) $0.0113 per contract per side plus real spread. Own sleeve 1x, copy cap 3x. Prices: public market data. MYRA character © No-Think Technologies.</footer>
 
   <nav class="tabs">
-    <button data-t="arena" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg>Arena</button>
+    <button data-t="arena" class="on"><svg viewBox="0 0 24 24"><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/><path d="M5 5h3M5 5v3M19 5h-3M19 5v3M5 19h3M5 19v-3M19 19h-3M19 19v-3"/></svg>Scope</button>
     <button data-t="agents"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>Agents</button>
     <button data-t="trades"><svg viewBox="0 0 24 24"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>Trades</button>
     <button data-t="risk"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6z"/></svg>Risk</button>
