@@ -6,7 +6,7 @@
 'use strict';
 // Build guard: a stale cached HTML paired with a newer/older script is the classic way to end up stuck on "Connecting".
 // If the HTML we were loaded with is not this build, reload once under a fresh URL (the service worker is network-first).
-const BUILD = '23';
+const BUILD = '24';
 if (window.__MYRA_BUILD !== BUILD) {
   let done = false; try { done = !!sessionStorage.getItem('myra-rl-' + BUILD); sessionStorage.setItem('myra-rl-' + BUILD, '1'); } catch (e) { done = true; }
   if (!done) { location.replace(location.pathname + '?v=' + BUILD + location.hash); return; }
