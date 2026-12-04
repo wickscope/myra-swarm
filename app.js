@@ -59,18 +59,29 @@ async function poll() {
     if (r.ok) { const j = await r.json(); if (j[0]) onFrame(j[0].frame); }
   } catch (e) { /* offline */ }
 }
+let chan = null;
+function subscribe() {
+  if (chan) { try { sb.removeChannel(chan); } catch (e) {} chan = null; }
+  chan = sb.channel('myra-live-' + Math.random().toString(36).slice(2, 7))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'swarm_frame' }, (p) => { if (p.new && p.new.frame) { transport = 'realtime'; onFrame(p.new.frame); } })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'swarm_trades' }, (p) => { if (p.new) dbTrades.set(p.new.id, p.new); })
+    .subscribe((st) => {
+      if (st === 'SUBSCRIBED') transport = 'realtime';
+      else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') { transport = 'polling'; setTimeout(() => { if (Date.now() - lastRx > 4000) subscribe(); }, 4000); }
+    });
+}
 async function connect() {
   loadCachedFrame();
   if (!cfg.supabaseUrl || !window.supabase) { transport = 'local'; return localPoll(); }
   sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
   await poll();
-  const { data } = await sb.from('swarm_trades').select('*').order('ts', { ascending: false }).limit(120);
-  (data || []).forEach((t) => dbTrades.set(t.id, t));
-  sb.channel('myra-live')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'swarm_frame' }, (p) => { if (p.new && p.new.frame) { transport = 'realtime'; onFrame(p.new.frame); } })
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'swarm_trades' }, (p) => { if (p.new) dbTrades.set(p.new.id, p.new); })
-    .subscribe((st) => { if (st === 'SUBSCRIBED') transport = 'realtime'; });
-  setInterval(() => { if (Date.now() - lastRx > 5000) { transport = 'polling'; poll(); } }, 3000);
+  try { const { data } = await sb.from('swarm_trades').select('*').order('ts', { ascending: false }).limit(120); (data || []).forEach((t) => dbTrades.set(t.id, t)); } catch (e) {}
+  subscribe();
+  // REST fallback: if no frame for 3s (socket dropped, phone woke up), poll every 2s until realtime is back
+  setInterval(() => { if (Date.now() - lastRx > 3000) { transport = 'polling'; poll(); } }, 2000);
+  // phones kill websockets in the background: on wake, fetch now and resubscribe
+  const wake = () => { if (document.hidden) return; poll(); if (Date.now() - lastRx > 3000) subscribe(); };
+  document.addEventListener('visibilitychange', wake); window.addEventListener('online', wake); window.addEventListener('pageshow', wake);
 }
 async function localPoll() {
   try { const r = await fetch('state.json', { cache: 'no-store' }); if (r.ok) onFrame(await r.json()); } catch (e) {}
@@ -111,278 +122,64 @@ function drawSpark() {
   if (raw.length < 2) return;
   const pts = raw.slice(-240);
   let mn = Math.min(...pts), mx = Math.max(...pts);
-  if (mx - mn < 0.05) { const mid = (mx + mn) / 2; mn = mid - 0.25; mx = mid + 0.25; }
+  const flat = mx - mn < 0.05;
+  if (flat) { const mid = (mx + mn) / 2; mn = mid - 0.25; mx = mid + 0.25; }
   const up = pts[pts.length - 1] >= pts[0];
-  const col = up ? UP : DN;
+  const col = flat ? 'rgba(170,205,255,.55)' : up ? UP : DN;
+  if (flat) x.setLineDash([2, 4]);
   x.beginPath();
   pts.forEach((v, i) => {
     const px = i / (pts.length - 1) * w;
     const py = h - 3 - ((v - mn) / (mx - mn)) * (h - 8);
     i ? x.lineTo(px, py) : x.moveTo(px, py);
   });
-  x.strokeStyle = col; x.lineWidth = 1.6; x.shadowColor = col; x.shadowBlur = 8; x.stroke();
+  x.strokeStyle = col; x.lineWidth = 1.6; x.shadowColor = col; x.shadowBlur = 8; x.stroke(); x.setLineDash([]);
   x.shadowBlur = 0;
   const lastX = w, lastY = h - 3 - ((pts[pts.length - 1] - mn) / (mx - mn)) * (h - 8);
   x.beginPath(); x.arc(lastX - 1.5, lastY, 2.2, 0, 7); x.fillStyle = col; x.fill();
 }
 
 /* ---------------------------------------------------------------- arena */
+// One world model, two renderers (three.js + bloom, or Canvas2D). Both live in arena.bundle.js.
 let cv = $('arena');
-let ctx = null;
 let glArena = null, useGL = false;
-let W = 360, H = 400, DPR = 1, C = { x: 0, y: 0 }, R = {};
-const sectors = new Map();
-const sprites = new Map();
-const parts = [], labels = [], shots = [], beams = [], zaps = [];
-const myraImg = new Image(); myraImg.src = 'img/myra-256.png';
-let starTex2d = null;
-function makeStar(size) {
-  const c = document.createElement('canvas'); c.width = c.height = size;
-  const x = c.getContext('2d'); const cx = size / 2, cy = size / 2;
-  const g = x.createRadialGradient(cx, cy, 1, cx, cy, size / 2);
-  g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.45, 'rgba(255,255,255,0.25)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = g; x.fillRect(0, 0, size, size);
-  x.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 ? size * 0.16 : size * 0.38;
-    const a = -Math.PI / 2 + i * Math.PI / 5;
-    i ? x.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) : x.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-  }
-  x.closePath(); x.fillStyle = '#fff'; x.fill();
-  return c;
-}
-starTex2d = makeStar(96);
-
-const spriteCache = {};
-function botSprite(color, role, grey) {
-  const k = color + role + grey; if (spriteCache[k]) return spriteCache[k];
-  const rad = 8, pad = 11, c = document.createElement('canvas'); c.width = c.height = Math.ceil((rad + pad) * 2 * DPR);
-  const x = c.getContext('2d'); x.scale(DPR, DPR); const o = rad + pad; const col = grey ? '#4A403C' : color;
-  const eye = grey ? '#1A1413' : '#F6F3EE';
-  if (!grey) {
-    const halo = x.createRadialGradient(o, o, rad * 0.35, o, o, rad + pad);
-    halo.addColorStop(0, hexA(col, 0.55)); halo.addColorStop(0.45, hexA(col, 0.22)); halo.addColorStop(1, hexA(col, 0));
-    x.fillStyle = halo; x.beginPath(); x.arc(o, o, rad + pad, 0, Math.PI * 2); x.fill();
-  }
-  x.beginPath(); x.arc(o, o, rad, 0, Math.PI * 2); x.fillStyle = col; x.fill();
-  const eyes = [
-    { cx: 0.1945, cy: -0.4176, rx: 0.118, ry: 0.178, rot: 63.6 * Math.PI / 180 },
-    { cx: 0.6249, cy: -0.4988, rx: 0.092, ry: 0.178, rot: 63.0 * Math.PI / 180 }
-  ];
-  x.fillStyle = eye;
-  eyes.forEach((e) => {
-    x.save(); x.translate(o + e.cx * rad, o + e.cy * rad); x.rotate(e.rot);
-    x.beginPath(); x.ellipse(0, 0, e.rx * rad, e.ry * rad, 0, 0, Math.PI * 2); x.fill(); x.restore();
-  });
-  spriteCache[k] = { c, o: c.width / DPR / 2 }; return spriteCache[k];
-}
-
-function layout() {
-  if (useGL && glArena) { glArena.resize(); return; }
-  if (!ctx || !cv) return;
-  const rect = cv.getBoundingClientRect(); W = Math.max(280, rect.width); H = Math.max(280, rect.height);
-  DPR = Math.min(2, window.devicePixelRatio || 1);
-  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); for (const k in spriteCache) delete spriteCache[k];
-  C = { x: W / 2, y: H * 0.46 };
-  R = { core: Math.min(W, H) * 0.07, shield: Math.min(W, H) * 0.125, line: Math.min(W, H) * 0.185, inn: Math.min(W, H) * 0.215, out: Math.min(W, H) * 0.40, lab: Math.min(W, H) * 0.43, benchY: H * 0.92 };
-  if (!F) return;
-  const fams = (F.families && F.families.length) ? F.families : [...new Set((F.A || []).map((a) => a.family))];
-  const N = Math.max(1, fams.length); sectors.clear();
-  fams.forEach((f, i) => { const span = Math.PI * 2 / N, a0 = -Math.PI / 2 + i * span - span / 2; sectors.set(f, { i, key: f, a0, a1: a0 + span, mid: a0 + span / 2, span, pulse: 0, flash: 0 }); });
-  homeAll();
-}
-function homeAll() {
-  if (!F || useGL) return; const by = {};
-  F.A.forEach((a) => (by[a.family] = by[a.family] || []).push(a));
-  const tfR = { '1s': 0, '1m': 1, '3m': 2, '5m': 3 };
-  for (const [fam, list] of Object.entries(by)) {
-    const sec = sectors.get(fam); if (!sec) continue;
-    const groups = { '1s': [], '1m': [], '3m': [], '5m': [] };
-    list.forEach((a) => (groups[a.tf] || groups['1m']).push(a));
-    const rings = 4, step = (R.out - R.inn) / rings;
-    Object.keys(groups).forEach((tf) => {
-      const ring = groups[tf]; const row = tfR[tf] ?? 1;
-      const r = R.inn + step * (row + 0.5);
-      ring.forEach((a, idx) => { const s = sprite(a);
-        const t = ring.length === 1 ? 0.5 : idx / (ring.length - 1);
-        const pad = sec.span * 0.14;
-        s.ang = sec.a0 + pad + t * (sec.span - 2 * pad); s.hr = r; if (s.r == null || s.r === R.out) s.r = r; });
-    });
-  }
-}
-function sprite(a) {
-  let s = sprites.get(a.id);
-  if (!s) { const h = hash(a.id); s = { id: a.id, x: C.x, y: C.y, ang: 0, hr: R.out, r: null, ph: h * 6.28, glow: 0, flash: 0, grey: 0, bench: -1, a }; sprites.set(a.id, s); }
-  s.a = a; return s;
-}
-let benchN = 0;
-function syncAgents() {
-  if (useGL || !F) return;
-  F.A.forEach((a) => { const s = sprite(a); if (a.status === 'killed' && s.bench < 0) { s.bench = benchN++; } });
-  if (sprites.size && sprites.values().next().value.r == null) homeAll();
-}
-function posOf(s) { return { x: C.x + Math.cos(s.ang) * s.r, y: C.y + Math.sin(s.ang) * s.r }; }
-function targetR(s) {
-  const st = s.a.state;
-  if (st === 'long' || st === 'short') return R.line + 9 + (hash(s.id) * 6);
-  if (st === 'signal') return R.line + 14 + hash(s.id) * 8;
-  return s.hr;
-}
-function benchXY(i) { const per = Math.max(1, Math.floor((W - 24) / 11)); return { x: 14 + (i % per) * 11, y: R.benchY + Math.floor(i / per) * 11 }; }
-function burst(x, y, col, n, sp = 2.4, life = 0.7) {
-  for (let i = 0; i < Math.min(n, 14) && parts.length < 220; i++) { const a = Math.random() * 6.283, v = (0.3 + Math.random()) * sp * 60;
-    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life, max: life, col, r: 0.8 + Math.random() * 1.6 }); }
-}
-function label(x, y, txt, col) { if (labels.length > 26) labels.shift(); labels.push({ x, y, txt, col, life: 1.3 }); }
-
-const queue = [];
+function syncAgents() { if (glArena && F) glArena.sync(F); }
+function layout() { if (glArena) glArena.resize(); }
 function ingest(evs) {
   const fresh = evs.filter((e) => e.i > lastEvent); if (!fresh.length) return;
   lastEvent = fresh[fresh.length - 1].i;
-  if (glArena) glArena.ingest(fresh);
-  const used = new Set(); const now = performance.now() / 1000; const step = Math.min(0.09, 1.3 / fresh.length);
-  fresh.forEach((e, k) => {
-    if (used.has(e.i)) return;
-    if (e.k === 'order') { const out = fresh.find((o) => o.i > e.i && o.a === e.a && (o.k === 'fill' || o.k === 'reject') && !used.has(o.i)); if (out) used.add(out.i); e.out = out || null; }
-    queue.push({ at: now + k * step, e });
-  });
+  if (glArena) glArena.ingest(fresh.filter((e) => e.k !== 'scan'));
 }
-function fire(e) {
-  if (useGL) return; // WebGL arena handles its own FX
-  const sec = (e.a && sprites.get(e.a) && sectors.get(sprites.get(e.a).a.family)) || (e.p && sectors.get(e.p)); const s = e.a && sprites.get(e.a);
-  if (e.k === 'scan') { if (sec) sec.pulse = 1; for (const sp of sprites.values()) if (sp.a.pair === e.p && sp.a.tf === e.tf && sp.a.status !== 'killed') sp.flash = Math.max(sp.flash, 0.6); return; }
-  if (!s) { if (e.k === 'breaker') label(C.x, C.y - R.shield - 10, 'BREAKER TRIPPED', DN); return; }
-  const col = FAM[s.a.family] || '#fff';
-  if (e.k === 'signal') { s.glow = 1; s.flash = 1; const p = posOf(s); if (e.sg === 'ENTER') burst(p.x, p.y, col, 5, 0.8, 0.45); return; }
-  if (e.k === 'order') { const p = posOf(s); shots.push({ s, x: p.x, y: p.y, sx: p.x, sy: p.y, t: 0, dur: 0.42, col, out: e.out, side: e.side, phase: 'in' }); return; }
-  if (e.k === 'fill') { landFill(s, e, col); return; }
-  if (e.k === 'reject') { if (sec) sec.flash = 1; return; }
-  if (e.k === 'kill') { setTimeout(() => killFx(s, e), 700); return; }
-}
-function landFill(s, e, col) {
-  burst(C.x, C.y, e.side === 'BUY' ? UP : (e.pnl >= 0 ? UP : DN), 26, 3.2, 0.8); coreFlash = 1;
-  const p = posOf(s); beams.push({ s, life: 0.55, col: e.side === 'BUY' ? UP : (e.pnl >= 0 ? UP : DN) });
-  label(p.x, p.y - 10, e.side === 'BUY' ? `BUY ${usd(e.usd || 0)}` : `${sgn(e.pnl || 0, 3)}`, e.side === 'BUY' ? UP : (e.pnl >= 0 ? UP : DN));
-}
-function killFx(s, e) {
-  const p = posOf(s); burst(p.x, p.y, DN, 30, 2.6, 0.9); label(p.x, p.y - 12, 'KILLED', DN); s.grey = 1;
-}
-let coreFlash = 0;
-
 let last = performance.now();
 function loop(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; const T = now / 1000;
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
   tickEquity(dt);
-  while (queue.length && queue[0].at <= T) fire(queue.shift().e);
-  if (useGL && glArena) {
-    if (activeTab === 'arena') glArena.frame(dt);
-  } else if (ctx) {
-    draw(dt, T);
-  }
+  if (glArena && activeTab === 'arena' && !document.hidden) glArena.frame(dt);
   requestAnimationFrame(loop);
 }
-
-function draw(dt, T) {
-  ctx.clearRect(0, 0, W, H);
-  if (!F && !sprites.size) { ctx.fillStyle = '#8A7C76'; ctx.font = '500 12px "IBM Plex Mono",monospace'; ctx.textAlign = 'center'; ctx.fillText('connecting to live swarm…', W / 2, H / 2); return; }
-  ctx.font = '600 10px "IBM Plex Sans",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  for (const sec of sectors.values()) {
-    sec.pulse = Math.max(0, sec.pulse - dt * 1.4); sec.flash = Math.max(0, sec.flash - dt * 2.2);
-    ctx.beginPath(); ctx.arc(C.x, C.y, R.out, sec.a0 + 0.012, sec.a1 - 0.012); ctx.arc(C.x, C.y, R.inn, sec.a1 - 0.012, sec.a0 + 0.012, true); ctx.closePath();
-    const col = FAM[sec.key] || '#8aa';
-    ctx.fillStyle = hexA(col, sec.i % 2 ? 0.05 : 0.08); ctx.fill();
-    if (sec.pulse > 0) { ctx.strokeStyle = hexA(col, 0.5 * sec.pulse); ctx.lineWidth = 1.2; ctx.stroke(); }
-    const lx = C.x + Math.cos(sec.mid) * R.lab, ly = C.y + Math.sin(sec.mid) * R.lab;
-    ctx.fillStyle = sec.pulse > 0.2 ? '#F3ECE8' : '#8A7C76'; ctx.fillText((FAM_LABEL[sec.key] || sec.key).toUpperCase(), lx, ly);
-  }
-  // core MYRA — no circular track
-  coreFlash = Math.max(0, coreFlash - dt * 2);
-  const g = ctx.createRadialGradient(C.x, C.y, 0, C.x, C.y, R.core * 2.0); g.addColorStop(0, `rgba(224,27,18,${0.16 + 0.28 * coreFlash})`); g.addColorStop(1, 'rgba(224,27,18,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(C.x, C.y, R.core * 2.2, 0, 7); ctx.fill();
-  if (myraImg.complete && myraImg.naturalWidth) { const s = R.core * 2 * (1 + 0.015 * Math.sin(T * 1.1) + 0.08 * coreFlash); ctx.drawImage(myraImg, C.x - s / 2, C.y - s / 2 + Math.sin(T * 0.9) * 0.8, s, s); }
-  // white risk star, fixed under MYRA, no orbit track
-  const rs = R.core * 0.95, rx = C.x, ry = C.y + R.core * 1.55 + Math.sin(T * 1.05) * 1.2;
-  if (starTex2d) ctx.drawImage(starTex2d, rx - rs / 2, ry - rs / 2, rs, rs);
-  for (const s of sprites.values()) {
-    const a = s.a, killed = a.status === 'killed'; let x, y;
-    if (killed && s.grey >= 1) { const b = benchXY(s.bench); s.bx = s.bx == null ? posOf(s).x : s.bx + (b.x - s.bx) * Math.min(1, dt * 5); s.by = s.by == null ? posOf(s).y : s.by + (b.y - s.by) * Math.min(1, dt * 5); x = s.bx; y = s.by; }
-    else {
-      if (killed) s.grey = Math.min(1, s.grey + dt * 0.8);
-      const tr = targetR(s); s.r += (tr - s.r) * Math.min(1, dt * 6);
-      const jit = 0.8, sp = 3; const p = posOf(s);
-      x = p.x + Math.sin(T * sp + s.ph) * jit; y = p.y + Math.cos(T * sp * 0.8 + s.ph) * jit;
-    }
-    const inPos = a.state === 'long' || a.state === 'short';
-    s.glow = Math.max(a.state === 'signal' ? 0.7 : inPos ? 0.55 : 0.22, s.glow - dt * 0.9); s.flash = Math.max(0, s.flash - dt * 2.5);
-    const col = FAM[a.family] || '#9AA';
-    if (!killed) {
-      const haloR = (inPos ? 16 : a.state === 'signal' ? 14 : 11) + s.glow * 6;
-      const hg = ctx.createRadialGradient(x, y, 2, x, y, haloR);
-      const hc = inPos ? (a.upnl >= 0 ? UP : DN) : col;
-      hg.addColorStop(0, hexA(hc, 0.18 + 0.28 * s.glow)); hg.addColorStop(0.45, hexA(hc, 0.08 + 0.12 * s.glow)); hg.addColorStop(1, hexA(hc, 0));
-      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(x, y, haloR, 0, 7); ctx.fill();
-    }
-    const spr = botSprite(col, a.role, killed && s.grey > 0.5);
-    ctx.globalAlpha = killed ? 0.75 : 0.88 + 0.12 * Math.max(s.flash, a.state !== 'idle' ? 1 : 0);
-    ctx.drawImage(spr.c, x - spr.o, y - spr.o, spr.c.width / DPR, spr.c.height / DPR); ctx.globalAlpha = 1;
-    s.x = x; s.y = y;
-  }
-  for (let i = shots.length - 1; i >= 0; i--) {
-    const o = shots[i]; o.t += dt; const k = Math.min(1, o.t / o.dur);
-    if (o.phase === 'in') { o.x = o.sx + (C.x - o.sx) * k; o.y = o.sy + (C.y - o.sy) * k; }
-    ctx.strokeStyle = hexA(o.phase === 'out' ? DN : o.col, 0.75); ctx.lineWidth = 2; ctx.beginPath();
-    ctx.moveTo(o.sx, o.sy); ctx.lineTo(o.x, o.y); ctx.stroke();
-    if (k >= 1) {
-      if (o.out && o.out.k === 'fill') landFill(o.s, o.out, o.col);
-      shots.splice(i, 1);
-    }
-  }
-  for (let i = beams.length - 1; i >= 0; i--) {
-    const b = beams[i]; b.life -= dt;
-    ctx.strokeStyle = hexA(b.col, b.life * 1.4); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(C.x, C.y); ctx.lineTo(b.s.x, b.s.y); ctx.stroke();
-    if (b.life <= 0) beams.splice(i, 1);
-  }
-  for (let i = parts.length - 1; i >= 0; i--) {
-    const p = parts[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
-    ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
-    if (p.life <= 0) parts.splice(i, 1);
-  }
-  for (let i = labels.length - 1; i >= 0; i--) {
-    const L = labels[i]; L.life -= dt; L.y -= 12 * dt;
-    ctx.globalAlpha = Math.max(0, L.life); ctx.fillStyle = L.col; ctx.font = '600 10px "IBM Plex Mono",monospace'; ctx.fillText(L.txt, L.x, L.y); ctx.globalAlpha = 1;
-    if (L.life <= 0) labels.splice(i, 1);
-  }
-}
-
 async function bootArena() {
+  const stage = $('arenaStage');
   const okGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
-  if (okGL && window.MyraArena && typeof MyraArena.createArena === 'function') {
-    try {
-      glArena = await MyraArena.createArena(cv);
-      useGL = true;
-      const ro = new ResizeObserver(() => { if (glArena) glArena.resize(); });
-      ro.observe($('arenaStage') || cv);
-      glArena.resize();
-      if (F) glArena.sync(F);
-      console.info('MYRA arena: WebGL');
-    } catch (e) {
-      console.warn('MYRA arena: WebGL failed, Canvas2D fallback', e);
-      useGL = false; glArena = null;
-    }
+  const want2d = /[?&]2d\b/.test(location.search);
+  if (!window.MyraArena) { console.warn('arena bundle missing'); return; }
+  if (okGL && !want2d) {
+    try { glArena = await MyraArena.createArena(cv, stage); useGL = true; }
+    catch (e) { console.warn('MYRA arena: WebGL failed, Canvas2D fallback', e); glArena = null; }
   }
-  if (!useGL) {
-    ctx = cv.getContext('2d', { alpha: false });
-    if (!ctx) {
-      const n = document.createElement('canvas'); n.id = 'arena';
-      cv.parentNode.replaceChild(n, cv); cv = n;
-      ctx = cv.getContext('2d', { alpha: false });
-    }
-    layout();
-    console.info('MYRA arena: Canvas2D');
+  if (!glArena) {
+    // a canvas that already handed out a WebGL context can't give a 2D one: swap in a fresh canvas
+    const n = document.createElement('canvas'); n.id = 'arena'; cv.parentNode.replaceChild(n, cv); cv = n;
+    stage.querySelectorAll('.holo-tags').forEach((x) => x.remove());
+    glArena = await MyraArena.createArena(cv, stage, { mode: '2d' }); useGL = false;
   }
+  const fit = () => { const hud = $('hud'); const top = hud ? hud.getBoundingClientRect().bottom : 0; const bot = ($('log') ? $('log').getBoundingClientRect().top : innerHeight) || innerHeight;
+    const mid = (Math.max(0, top) + Math.min(innerHeight, bot)) / 2; if (MyraArena.setOffsetY) MyraArena.setOffsetY(Math.max(0, Math.min(0.3, mid / innerHeight - 0.5))); };
+  fit(); setTimeout(() => { fit(); glArena && glArena.resize(); }, 600);
+  new ResizeObserver(() => { fit(); glArena && glArena.resize(); }).observe(stage);
+  glArena.resize(); if (F) glArena.sync(F);
+  document.body.dataset.renderer = glArena.kind;
+  console.info('MYRA arena:', glArena.kind);
 }
-
 /* ---------------------------------------------------------------- chrome */
 function renderHeader() {
   if (!F) return;
@@ -399,17 +196,19 @@ function renderHeader() {
   const coin = (F.coin || (F.pairs[0] && F.pairs[0].s) || 'SOLUSDT').replace('USDT', '');
   const nAg = (F.A && F.A.length) || (F.scalp && F.scalp.n) || 0;
   const leaders = (F.leaders || []).map((l) => l.name).filter(Boolean);
-  const fee = F.scalp && F.scalp.fee_taker != null ? `HL ${((F.scalp.fee_taker || 0) * 100).toFixed(3)}%/${((F.scalp.fee_maker || 0) * 100).toFixed(3)}%` : 'HL fees';
+  const fee = (F.scalp && F.scalp.fee_label) ? F.scalp.fee_label : (F.scalp && F.scalp.fee_taker != null ? `fees ${((F.scalp.fee_taker || 0) * 100).toFixed(3)}%/${((F.scalp.fee_maker || 0) * 100).toFixed(3)}%` : 'Kraken US perp fees');
   const rg = (F.regime && (F.regime.sol || F.regime.name)) || '';
   const active = (F.regime && F.regime.active) || [];
   const rgLabel = rg ? String(rg).replace(/_/g, ' ') : '';
   const act = active.length ? 'own: ' + active.join(', ') : (rg && rg !== 'warmup' ? 'own sitting out' : '');
   const band = F.regime && F.regime.bandit;
   const btxt = band && Object.keys(band).length ? ' · bandit on' : '';
+  const upnl = F.upnl || 0;
+  const why = open ? `${open} open · marked live ${sgn(upnl, 3)}` : (rg === 'dead' || rg === 'trend_down' ? `flat · regime ${rgLabel}: own bots sitting out, copy waits for a leader's next SOL/BTC fill` : 'flat · waiting for an entry signal');
   $('hud').innerHTML =
-    `<span>${coin}+BTC · ${nAg} agents · copy + adaptive</span>` +
-    `<span>${rg ? 'REGIME ' + rgLabel.toUpperCase() + (act ? ' · ' + act : '') + btxt + ' · ' : ''}${fee} · own 1x · copy cap ${((F.scalp && F.scalp.leverage_cap) || 3)}x` +
-    `${leaders.length ? ' · ' + leaders.join(', ') : ''}${nx != null ? ' · next 1m ' + nx + 's' : ''}</span>`;
+    `<span class="h-a">${nAg} BOTS · ${leaders.length} LEADERS${nx != null ? ' · NEXT 1M ' + nx + 'S' : ''}</span>` +
+    `<span class="h-b ${open ? (upnl >= 0 ? 'up' : 'dn') : ''}">${why}</span>`;
+  const fl = $('feeLine'); if (fl) fl.textContent = `${fee} · own 1x · copy cap ${((F.scalp && F.scalp.leverage_cap) || 3)}x · ${btxt ? 'bandit on' : 'bandit idle'}`;
   const chip = $('regimeChip');
   if (chip) {
     chip.hidden = !rg;
@@ -421,10 +220,12 @@ function liveTick() {
   const el = $('live');
   const rx = lastRx ? (Date.now() - lastRx) / 1000 : 1e9;
   let age = rx;
-  if (F && lastRx && Math.abs(Date.now() / 1000 - F.t) < 3600) age = Math.max(rx, Date.now() / 1000 - F.t);
+  if (F && F.t) age = Math.max(lastRx ? 0 : rx, Date.now() / 1000 - F.t);
+  if (!F) age = 1e9;
   el.className = 'live ' + (age < 8 ? 'on' : age < 40 ? 'stale' : 'off');
-  $('liveTxt').textContent = age < 8 ? `LIVE ${Math.max(0, age).toFixed(1)}s` : age < 40 ? `STALE ${age.toFixed(0)}s` : 'OFFLINE';
-  el.title = `transport: ${transport}` + (useGL && glArena && glArena.fps ? ` · ${glArena.fps().toFixed(0)} fps` : useGL ? ' · webgl' : ' · canvas2d');
+  $('liveTxt').textContent = !F ? 'CONNECTING' : age < 8 ? `LIVE ${Math.max(0, age).toFixed(1)}s` : age < 40 ? `STALE ${age.toFixed(0)}s` : `OFFLINE · last ${new Date(F.t * 1000).toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' })} PT`;
+  el.title = `transport: ${transport} · ${glArena ? glArena.kind : 'no arena'}` + (glArena && glArena.fps ? ` · ${glArena.fps().toFixed(0)} fps` : '');
+  document.body.classList.toggle('offline', !!F && age >= 40);
 }
 setInterval(liveTick, 250);
 let tickerKey = '';
@@ -443,13 +244,13 @@ function evText(e) {
 }
 function renderLog() {
   if (!F || !F.events) return;
-  const ev = F.events.filter((e) => e.k !== 'scan' && e.k !== 'order').slice(-7).reverse();
+  const ev = F.events.filter((e) => e.k !== 'scan' && e.k !== 'order').slice(-4).reverse();
   $('log').innerHTML = ev.map((e) => { const t = evText(e); return t ? `<div style="color:${t[0]}">${t[1]}</div>` : ''; }).join('');
 }
 
 let activeTab = 'arena', agentFilter = 'all';
 document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => {
-  activeTab = b.dataset.t; document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+  activeTab = b.dataset.t; document.body.dataset.tab = activeTab; document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b));
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.id === 'tab-' + activeTab));
   if (glArena) glArena.setVisible(activeTab === 'arena');
   if (activeTab === 'arena') requestAnimationFrame(layout); else if (F) renderTab();
@@ -504,8 +305,9 @@ function renderRisk() {
   <div class="card"><h3>Rules</h3>
     <div class="kv"><span>Markets</span><b>SOL + BTC paper perps</b></div>
     <div class="kv"><span>Leverage</span><b>own 1x · copy match leader, cap ${((F.scalp && F.scalp.leverage_cap) || 3)}x</b></div>
-    <div class="kv"><span>Fees</span><b>Hyperliquid perp maker ${((((F.scalp && F.scalp.fee_maker) || 0.00015) * 100).toFixed(3))}% / taker ${((((F.scalp && F.scalp.fee_taker) || 0.00045) * 100).toFixed(3))}%</b></div>
-    <div class="kv"><span>Copy sleeve</span><b>50% of equity, 5 verified Hyperliquid leaders, new SOL/BTC fills only</b></div>
+    <div class="kv"><span>Venue</span><b>${(F.scalp && F.scalp.venue) === "kraken_us_perps" ? "Kraken Derivatives US (Bitnomial perps, paper)" : ((F.scalp && F.scalp.venue) || "paper")}</b></div>
+    <div class="kv"><span>Fees</span><b>${(F.scalp && F.scalp.fee_label) || "Kraken US perps $0.0113/contract/side"}</b></div>
+    <div class="kv"><span>Copy sleeve</span><b>50% of equity, 5 verified Hyperliquid leaders (signals only), new SOL/BTC fills, Kraken US prices/costs, no inherit</b></div>
     <div class="kv"><span>Own sleeve</span><b>regime-gated 1m union + Thompson on closed tickets (sit out dead / downtrend)</b></div>
     <div class="kv"><span>New-entry TP/SL</span><b>reclaim 0.40/0.80 · depth 0.50/1.00 · tight 0.30/0.70</b></div>
     <div class="kv"><span>Gross cap</span><b>${(r.max_gross_pct * 100).toFixed(0)}% of equity</b></div>
@@ -516,5 +318,6 @@ function renderRisk() {
 setInterval(() => { if (F && activeTab !== 'arena') renderTab(); }, 2000);
 window.addEventListener('resize', () => requestAnimationFrame(layout));
 
+document.body.dataset.tab = 'arena';
 bootArena().then(() => { requestAnimationFrame(loop); connect(); });
 })();

@@ -14,11 +14,15 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="arena-stage" id="arenaStage">
+  <canvas id="arena"></canvas>
+  <div class="fx-scan" aria-hidden="true"></div><div class="fx-vig" aria-hidden="true"></div>
+</div>
 <div id="app">
   <header class="top">
     <div class="brand">
       <img src="img/myra-256.png" alt="">
-      <div><b>MYRA</b><small>paper · SOL + BTC</small></div>
+      <div><b>MYRA<i>//</i>SWARM</b><small>paper · SOL + BTC · kraken us perps</small></div>
     </div>
     <div class="status">
       <span class="paper">PAPER</span>
@@ -29,16 +33,13 @@
 
   <section class="hero" id="hero">
     <div class="hero-eq">
-      <label>Paper equity</label>
+      <label><span class="br">[</span> PAPER EQUITY · MARKED 1s <span class="br">]</span></label>
       <div class="eq-val" id="eqVal">—</div>
       <div class="eq-chg" id="eqChg">&nbsp;</div>
     </div>
     <div class="hero-side">
       <canvas id="eqSpark" width="280" height="72" aria-hidden="true"></canvas>
-      <div class="goal-line">
-        <span>goal <b id="goalVal">$2,000</b></span>
-        <span id="goalPct"></span>
-      </div>
+      <div class="goal-line"><span>GOAL <b id="goalVal">$2,000</b></span><span id="goalPct"></span></div>
       <div class="track" aria-hidden="true"><div class="fill" id="goalFill"></div></div>
     </div>
   </section>
@@ -46,30 +47,18 @@
   <div class="kpis">
     <div><b id="kOpen">0</b><span>open</span></div>
     <div><b id="kFills">0</b><span>fills</span></div>
-    <div><b id="kRej">0</b><span>rejected</span></div>
+    <div><b id="kRej">0</b><span>blocked</span></div>
     <div><b id="kKill">0</b><span>killed</span></div>
-    <div><b id="kAg">0</b><span>agents</span></div>
+    <div><b id="kAg">0</b><span>bots</span></div>
   </div>
-
   <div class="ticker"><div class="tk" id="ticker"></div></div>
 
   <main>
     <section class="tab on" id="tab-arena">
-      <div class="arena-stage" id="arenaStage">
-        <canvas id="arena"></canvas>
-        <div class="arena-hud" id="hud"></div>
-      </div>
-      <div class="legend">
-        <div class="lg-grid">
-          <span><i class="av myra"></i>MYRA</span>
-          <span><i class="av risk"></i>risk</span>
-          <span><i class="sw" style="--c:var(--f-reversion)"></i>reclaim</span>
-          <span><i class="sw" style="--c:var(--f-scalp)"></i>depth</span>
-          <span><i class="sw" style="--c:var(--f-trend)"></i>tight</span>
-          <span><i class="sw" style="--c:var(--f-copy)"></i>copy</span>
-        </div>
-      </div>
+      <div class="arena-hud" id="hud"></div>
+      <div class="arena-spacer"></div>
       <div class="log" id="log"></div>
+      <div class="fee-line" id="feeLine"></div>
     </section>
 
     <section class="tab" id="tab-agents">
@@ -86,7 +75,7 @@
     </section>
   </main>
 
-  <footer class="foot">Paper trading only. No exchange keys, no real orders. Hyperliquid perp fees (maker 0.015% / taker 0.045%). Own sleeve 1x, copy cap 3x. Prices: public market data. MYRA character © No-Think Technologies.</footer>
+  <footer class="foot">Paper trading only. No exchange keys, no real orders. Kraken US perps (Bitnomial) $0.0113 per contract per side plus real spread. Own sleeve 1x, copy cap 3x. Prices: public market data. MYRA character © No-Think Technologies.</footer>
 
   <nav class="tabs">
     <button data-t="arena" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg>Arena</button>
