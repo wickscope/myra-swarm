@@ -187,6 +187,8 @@ function renderHeader() {
   if (shownEq == null) { shownEq = eq; $('eqVal').textContent = usd(eq); }
   const open = F.A.filter((a) => a.upnl != null).length;
   $('kOpen').textContent = open; $('kFills').textContent = F.counts.fills; $('kRej').textContent = F.counts.rejects;
+  const fillLbl = $('kFills') && $('kFills').parentElement && $('kFills').parentElement.querySelector('span');
+  if (fillLbl) fillLbl.textContent = (F.v >= 7 || (F.book && F.book.fills_label)) ? 'since pool' : 'fills';
   $('kKill').textContent = F.A.filter((a) => a.status === 'killed').length; $('kAg').textContent = F.A.length;
   $('goalVal').textContent = usd(F.goal, 0);
   const prog = Math.max(0, (eq - F.start) / (F.goal - F.start));
@@ -338,7 +340,7 @@ function renderRisk() {
   <div class="card"><h3>Bench · killed agents (${killed.length})</h3>${killed.length ? killed.map((a) => `<div class="kv"><span>${a.id}</span><b class="dn">${a.note || 'killed'}</b></div>`).join('') : '<div class="empty">No agent has been killed yet.</div>'}</div>
   <div class="card"><h3>Rules</h3>
     <div class="kv"><span>Markets</span><b>SOL + BTC paper perps</b></div>
-    <div class="kv"><span>Leverage</span><b>own 1x · copy match leader, cap ${((F.scalp && F.scalp.leverage_cap) || 3)}x</b></div>
+    <div class="kv"><span>Leverage</span><b>own ${((F.scalp && F.scalp.leverage) || 3)}x pooled · copy cap ${((F.scalp && F.scalp.leverage_cap) || 3)}x</b></div>
     <div class="kv"><span>Venue</span><b>${(F.scalp && F.scalp.venue) === "kraken_us_perps" ? "Kraken Derivatives US (Bitnomial perps, paper)" : ((F.scalp && F.scalp.venue) || "paper")}</b></div>
     <div class="kv"><span>Fees</span><b>${(F.scalp && F.scalp.fee_label) || "Kraken US perps $0.0113/contract/side"}</b></div>
     <div class="kv"><span>Copy sleeve</span><b>50% of equity, 5 verified Hyperliquid leaders (signals only), new SOL/BTC fills, Kraken US prices/costs, no inherit</b></div>
