@@ -1,9 +1,9 @@
-/* MYRA SNIPER v27 — live 3D NQ/MNQ view (read-only).
+/* WickScope NQ (MYRA) v28 — live 3D NQ/MNQ view (read-only).
    Frame: Supabase myra_frame (publishable key, SELECT only under RLS), polled. Candles: myra-bars edge function (Yahoo NQ=F 5m, ~10 min delayed).
    Never writes anything. */
 (() => {
 'use strict';
-const BUILD = '27';
+const BUILD = '28';
 if (window.__MYRA_BUILD !== BUILD) {
   let done = false; try { done = !!sessionStorage.getItem('myra-rl-' + BUILD); sessionStorage.setItem('myra-rl-' + BUILD, '1'); } catch (e) { done = true; }
   if (!done) { location.replace(location.pathname + '?v=' + BUILD + location.hash); return; }
