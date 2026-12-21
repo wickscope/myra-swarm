@@ -21,8 +21,6 @@ html,body{height:100%;background:var(--bg);color:var(--tx);font-family:var(--san
 .brand img{width:34px;height:34px;border-radius:50%;box-shadow:0 0 16px rgba(255,91,216,.6);animation:breathe 3.2s ease-in-out infinite}
 @keyframes breathe{50%{box-shadow:0 0 28px rgba(255,91,216,.9),0 0 6px rgba(56,225,255,.8)}}
 .brand b{display:block;font-family:var(--mono);font-size:15px;letter-spacing:.18em;font-weight:600}
-.brand b i{font-style:normal;color:var(--pk);margin:0 2px}
-.brand small{display:block;font-size:10px;color:var(--mu);letter-spacing:.14em;text-transform:uppercase}
 .right{display:flex;align-items:center;gap:10px}
 .clock{font-family:var(--mono);font-size:11px;color:var(--mu);letter-spacing:.08em}
 .live{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;padding:4px 9px;border-radius:99px;border:1px solid rgba(255,255,255,.12);background:rgba(4,10,20,.55)}

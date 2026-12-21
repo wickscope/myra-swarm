@@ -1,7 +1,7 @@
-// WickScope NQ service worker v28. Network-first for everything on this origin (revalidates with the server, so a stale HTTP cache can
+// WickScope NQ service worker v29. Network-first for everything on this origin (revalidates with the server, so a stale HTTP cache can
 // never pair an old script with a new page), cache only as an offline fallback. Live data (Supabase) is never touched.
 // skipWaiting + clients.claim, and when it replaces an older worker it reloads the open pages once so nobody is left on a mixed build.
-const C = 'myra-live-v28';
+const C = 'myra-live-v29';
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {

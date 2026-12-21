@@ -1,9 +1,9 @@
-/* WickScope NQ (MYRA) v28 — live 3D NQ/MNQ view (read-only).
+/* WickScope NQ (MYRA) v29 — live 3D NQ/MNQ view (read-only).
    Frame: Supabase myra_frame (publishable key, SELECT only under RLS), polled. Candles: myra-bars edge function (Yahoo NQ=F 5m, ~10 min delayed).
    Never writes anything. */
 (() => {
 'use strict';
-const BUILD = '28';
+const BUILD = '29';
 if (window.__MYRA_BUILD !== BUILD) {
   let done = false; try { done = !!sessionStorage.getItem('myra-rl-' + BUILD); sessionStorage.setItem('myra-rl-' + BUILD, '1'); } catch (e) { done = true; }
   if (!done) { location.replace(location.pathname + '?v=' + BUILD + location.hash); return; }
@@ -46,8 +46,8 @@ function render() {
   else { setT('posVal', sn.pending ? 'ARMED' : 'FLAT', 'v'); setT('posSub', 'last ' + px(sn.last), 's'); }
   const tr = Array.isArray(sn.trades) && sn.trades[0];
   if (tr) { const d = new Date(Date.parse(String(tr.exit_t).replace(' ', 'T'))); setT('lastTr', 'LAST  ' + (tr.side === 'S' ? 'SHORT' : 'LONG') + '  ' + px(tr.entry) + ' → ' + px(tr.exit) + '   ' + sgn(tr.pnl) + '   ' + (tr.why || '') + '   ' + d.toLocaleDateString('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric' }) + ' ' + pt(d) + ' PT', 'last ' + (tr.pnl >= 0 ? 'up' : 'dn')); }
-  const r = []; if (A.dailyLossLimit) r.push('Daily loss limit $' + A.dailyLossLimit); if (A.maxContracts) r.push('Max ' + A.maxContracts + ' MNQ'); if (A.profitTarget) r.push('Target $' + A.profitTarget); setT('rulesTxt', r.join(' · '));
-  setT('feedTxt', 'NQ=F · 5m · ~10 min delayed' + (sn.err ? ' · feed error' : ''));
+  const r = []; if (A.dailyLossLimit) r.push('Daily loss limit $' + A.dailyLossLimit); if (A.maxContracts) r.push('Max ' + A.maxContracts + (A.maxContracts == 1 ? ' contract' : ' contracts')); if (A.profitTarget) r.push('Target $' + A.profitTarget); setT('rulesTxt', r.join(' · '));
+  setT('feedTxt', '5m bars · ~10 min delayed' + (sn.err ? ' · feed error' : ''));
 }
 function tick() {
   setT('clock', pt(new Date(), true) + ' PT');
